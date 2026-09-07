@@ -311,6 +311,21 @@ public:
         const HDI::Ril::V1_2::CellListCurrentInfo_1_2 &cellListCurrentInfo) override;
     int32_t ResidentNetworkUpdated(
         const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo, const std::string &plmn) override;
+    int32_t EmcRescueNetListNotify( const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo,
+        const HDI::Ril::V1_5::EmcRescueNetList &emcRescueNetList) override;
+    int32_t EmcRescueRsrpNotify( const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo,
+        int32_t rsrp) override;  
+    int32_t EmcRescueNetStatusNotify( const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo,
+        const HDI::Ril::V1_5::EmcRescueNetStatus &emcRescueNetStatus) override;
+    int32_t EmcRescueNetGroupNotify( const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo,
+        const HDI::Ril::V1_5::EmcRescueNetGroup &emcRescueNetGroup) override;
+    int32_t NewEmcRescueMessageNotify( const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo,
+        const HDI::Ril::V1_5::EmcRescueMessage &emcRescueMessage) override;
+    int32_t EmcRescueStateNotify( const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo,
+        int32_t state) override;
+    int32_t EmcRescueCellularDetectedNotify( const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo) override;
+    int32_t EmcRescueCallEndNotify(const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo,
+        const HDI::Ril::v1_5::EmcRescueCallEndInfo &emcRescueCallEndInfo) override;
     int32_t GetSignalStrengthResponse(
         const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo, const HDI::Ril::V1_1::Rssi &rssi) override;
     int32_t GetCsRegStatusResponse(const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo,
@@ -350,6 +365,12 @@ public:
         const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo, int32_t state) override;
     int32_t GetNrSsbIdResponse(const HDI::Ril::V1_2::RilRadioResponseInfo &responseInfo,
         const HDI::Ril::V1_2::NrCellSsbIds &nrCellSsbIds) override;
+    int32_t EnableEmcRescueResponse(const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo) override;
+    int32_t EnableEmcRescueNetworkSearchResponse(const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo) override;
+    int32_t StartEmcRescueServiceResponse(const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo) override;
+    int32_t ConfigEmcRescueRsrpReportResponse(const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo) override;
+    int32_t SendEmcRescueMessageResponse(const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo) override;
+
     // Sms
     int32_t NewSmsNotify(const HDI::Ril::V1_1::HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo,
         const HDI::Ril::V1_1::SmsMessageInfo &smsMessageInfo) override;

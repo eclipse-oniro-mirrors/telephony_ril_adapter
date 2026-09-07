@@ -27,6 +27,7 @@
 #include "hril_request.h"
 #include "hril_sim.h"
 #include "hril_sms.h"
+#include "hril_emc_rescue.h"
 #include "telephony_log_wrapper.h"
 #include "v1_1/iril.h"
 
@@ -261,6 +262,230 @@ bool TestSmsInterface(std::shared_ptr<HRilManager> manager)
     return true;
 }
 
+bool TestEmcRescueInterface(std::shared_ptr<HRilManager> manager)
+{
+    EXPECT_NE(HDF_SUCCESS, manager->EnableEmcRescue(0, 0, 0));
+    EXPECT_NE(HDF_SUCCESS, manager->EnableEmcRescueNetworkSearch(0, 0, 0));
+    EXPECT_NE(HDF_SUCCESS, manager->StartEmcRescueService(0, 0, 1, 0));
+    EXPECT_NE(HDF_SUCCESS, manager->ConfigEmcRescueRsrpReport(0, 0, 0, 1));
+    EXPECT_NE(HDF_SUCCESS, manager->SendEmcRescueMessage(0, 0, 0, "0"));
+    return true;
+}
+
+/**
+ * @tc.number   Telephony_HrilManager_EmcRescue_001
+ * @tc.name     test error branch
+ * @tc.desc     Function test
+ */
+HWTEST_F(BranchTest, Telephony_HrilManager_EmcRescue_001, Function | MediumTest | Level3)
+{
+    auto manager = std::make_shared<HRilManager>();
+    manager->RegisterEmcRescueFuncs(0, nullptr);
+    manager->hrilEmcRescue_.clear();
+    std::unique_ptr<HRilEmcRescue> data;
+    manager->hrilEmcRescue_.push_back(std::move(data));
+    manager->RegisterEmcRescueFuncs(0, nullptr);
+    EXPECT_EQ(true, TestEmcRescueInterface(manager));
+}
+
+void MT_EnableHid2d(const ReqDataInfo *requestInfo, HRilEmcRescueEnableInfo *data)
+{
+    return;
+}
+
+void MT_EnableHid2dNetworkSearch(const ReqDataInfo *requestInfo, HRilEmcRescueNetworkSearchEnableInfo *data)
+{
+    return;
+}
+
+void MT_EnableHid2dMberRole(const ReqDataInfo *requestInfo, HRilEmcRescueMberRoleEnableInfo *data)
+{
+    return;
+}
+
+void MT_CfgHid2dRsrpRpt(const ReqDataInfo *requestInfo, HRilEmcRescueCfgRsrpRptInfo *data)
+{
+    return;
+}
+
+void MT_GetCurrentHid2dCalls(const ReqDataInfo *requestInfo)
+{
+    return;
+}
+
+void MT_HangUpHid2dCall(const ReqDataInfo *requestInfo, HRilEmcRescueHangUpInfo *data)
+{
+    return;
+}
+
+void MT_AnswerHid2dCall(const ReqDataInfo *requestInfo, HRilEmcRescueAnswerInfo *data)
+{
+    return;
+}
+
+void MT_SendHid2dSms(const ReqDataInfo *requestInfo, HRilEmcRescueSmsInfo *data)
+{
+    return;
+}
+
+/**
+ * @tc.number   Telephony_HrilManager_EmcRescue_002
+ * @tc.name     test correct branch
+ * @tc.desc     Function test
+ */
+HWTEST_F(BranchTest, Telephony_HrilManager_EmcRescue_002, Function | MediumTest | Level3)
+{
+    auto emcRescue = std::make_unique<HRilEmcRescue>(0);
+    HRilEmcRescueReq emcRescueFuncs = {
+        .EnableEmcRescue = nullptr;
+        .EnableEmcRescueMberRole = nullptr;
+        .EnableEmcRescueNetworkSearch = nullptr;
+        .CfgEmcRescueRsrpRpt = nullptr;
+        .HangUpEmcRescueCall = nullptr;
+        .AnswerEmcRescueCall = nullptr;
+        .SendEmcRescueSms = nullptr;
+        .GetCurrentEmcRescueCalls = nullptr;
+    }
+    emcRescue->RegisterEmcRescueFuncs(&emcRescueFuncs);
+    EXPECT_NE(HDF_SUCCESS, emcRescue->EnableEmcRescue(0, 0));
+    EXPECT_NE(HDF_SUCCESS, emcRescue->EnableEmcRescueNetworkSearch(0, 0));
+    EXPECT_NE(HDF_SUCCESS, emcRescue->StartEmcRescueService(0, 0, 0));
+    EXPECT_NE(HDF_SUCCESS, emcRescue->ConfigEmcRescueRsrpReport(0, 0, 0));
+    EXPECT_NE(HDF_SUCCESS, emcRescue->SendEmcRescueMessage(0, 0, "test"));
+    EXPECT_NE(HDF_SUCCESS, emcRescue->GetCurrentEmcRescueCalls(0));
+    EXPECT_NE(HDF_SUCCESS, emcRescue->AnswerEmcRescueCall(0));
+    EXPECT_NE(HDF_SUCCESS, emcRescue->HangUpEmcRescueCall(0, 0));
+
+    HRilEmcRescueReq emcRescueFuncs1 = {
+        .EnableEmcRescue = MT_EnableHid2d;
+        .EnableEmcRescueMberRole = MT_EnableHid2dMberRole;
+        .EnableEmcRescueNetworkSearch = MT_EnableHid2dNetworkSearch;
+        .CfgEmcRescueRsrpRpt = MT_CfgHid2dRsrpRpt;
+        .HangUpEmcRescueCall = MT_HangUpHid2dCall;
+        .AnswerEmcRescueCall = MT_AnswerHid2dCall;
+        .SendEmcRescueSms = MT_SendHid2dSms;
+        .GetCurrentEmcRescueCalls = MT_GetCurrentHid2dCalls;
+    }
+    emcRescue->RegisterEmcRescueFuncs(&emcRescueFuncs1);
+    EXPECT_NE(HDF_SUCCESS, emcRescue->EnableEmcRescue(0, 0));
+    EXPECT_NE(HDF_SUCCESS, emcRescue->EnableEmcRescueNetworkSearch(0, 1));
+    EXPECT_NE(HDF_SUCCESS, emcRescue->StartEmcRescueService(0, 0, 1));
+    EXPECT_NE(HDF_SUCCESS, emcRescue->ConfigEmcRescueRsrpReport(0, 1, 1));
+    std::string str = std::string(HRIL_EMC_RESCUE_SMS_STR_MAX_LEN, "a")
+    EXPECT_NE(HDF_SUCCESS, emcRescue->SendEmcRescueMessage(0, 1, str));
+    EXPECT_NE(HDF_SUCCESS, emcRescue->SendEmcRescueMessage(0, 1, "test"));
+    EXPECT_NE(HDF_SUCCESS, emcRescue->GetCurrentEmcRescueCalls(1));
+    EXPECT_NE(HDF_SUCCESS, emcRescue->AnswerEmcRescueCall(1));
+    EXPECT_NE(HDF_SUCCESS, emcRescue->HangUpEmcRescueCall(0, 0));
+}
+
+/**
+ * @tc.number   Telephony_HrilManager_EmcRescue_003
+ * @tc.name     test correct branch
+ * @tc.desc     Function test
+ */
+HWTEST_F(BranchTest, Telephony_HrilManager_EmcRescue_003, Function | MediumTest | Level3)
+{
+    auto manager = std::make_shared<HRilManager>();
+    auto emcRescue = std::make_shared<HRilEmcRescue>(0);
+    HDI::Ril::V1_1::RilRadioResponseInfo responseInfo;
+
+    HRilEmcRescueCall emcRescueCalls[3] = {
+        {HRIL_CALL_ACTIVATE, 0, 0, 0},
+        {HRIL_CALL_ACTIVATE, 3, 0, 0},
+        {HRIL_CALL_ACTIVATE, 1, 0, 4},
+    };
+    EXPECT_NE(HDF_SUCCESS, emcRescue->GetCurrentEmcRescueCallsResponse(0, responseInfo,
+        &emcRescueCalls, sizeof(emcRescueCalls)));
+    
+    HRilEmcRescueNetworkIndInfo networkInfo;
+    networkInfo.num = 1;
+    networkInfo.info[0].networkId = 0;
+    networkInfo.info[1].rsrp = 0;
+    EXPECT_NE(HDF_SUCCESS, emcRescue->EmcRescueNetListNotify(0, HRilErrNumber::HRIL_ERR_NULL_POINT,
+        &networkInfo, sizeof(networkInfo)));
+
+    HRilEmcRescueRsrpIndInfo rsrpInfo;
+    rsrpInfo.rsrp = 0;
+    EXPECT_NE(HDF_SUCCESS, emcRescue->EmcRescueRsrpNotify(0, HRilErrNumber::HRIL_ERR_NULL_POINT,
+        &rsrpInfo, sizeof(rsrpInfo)));
+
+    HRilEmcRescueSrvStatusIndInfo netStatus;
+    netStatus.status = 0;
+    netStatus.networkId = 0;
+    EXPECT_NE(HDF_SUCCESS, emcRescue->EmcRescueNetStatusNotify(0, HRilErrNumber::HRIL_ERR_NULL_POINT,
+        &netStatus, sizeof(netStatus)));
+    
+    HRilEmcRescueMemberIndInfo groupInfo;
+    groupInfo.remoteId = 0;
+    groupInfo.localId = 0;
+    EXPECT_NE(HDF_SUCCESS, emcRescue->EmcRescueNetGroupNotify(0, HRilErrNumber::HRIL_ERR_NULL_POINT,
+        &groupInfo, sizeof(groupInfo)));
+
+    HRilEmcRescueSmsInfo rescueSms = {
+        .remoteId = 0,
+        .smsStr = {'t', 'e', 's', 't', '\0'}
+    };
+    EXPECT_NE(HDF_SUCCESS, emcRescue->NewEmcRescueMessageNotify(0, HRilErrNumber::HRIL_ERR_NULL_POINT,
+        &rescueSms, sizeof(rescueSms)));  
+
+    HRilEmcRescueMberRoleIndInfo info;
+    info.isD2d = 1;
+    EXPECT_NE(HDF_SUCCESS, emcRescue->EmcRescueStateNotify(0, HRilErrNumber::HRIL_ERR_NULL_POINT,
+        &info, sizeof(info)));
+
+    HRilEmcRescueCallEndInfo callEndInfo;
+    callEndInfo.callId = 0;
+    callEndInfo.cause = HRilEmcRescueCallEndCause::HRIL_EMC_RESCUE_CALL_END_CAUSE_NORMAL_HANGUP;
+    EXPECT_NE(HDF_SUCCESS, emcRescue->EmcRescueCallEndNotify(0, HRilErrNumber::HRIL_ERR_NULL_POINT,
+        &callEndInfo, sizeof(callEndInfo)));
+}
+
+/**
+ * @tc.number   Telephony_HrilManager_EmcRescue_004
+ * @tc.name     test correct branch
+ * @tc.desc     Function test
+ */
+HWTEST_F(BranchTest, Telephony_HrilManager_EmcRescue_004, Function | MediumTest | Level3)
+{
+    auto manager = std::make_shared<HRilManager>();
+    auto emcRescue = std::make_shared<HRilEmcRescue>(0);
+    HDI::Ril::V1_1::RilRadioResponseInfo responseInfo;
+    EXPECT_NE(HDF_SUCCESS, emcRescue->EnableEmcRescueResponse(0, responseInfo, nullptr, 0));
+    EXPECT_NE(HDF_SUCCESS, emcRescue->EnableEmcRescueNetworkSearchResponse(0, responseInfo, nullptr, 0));
+    EXPECT_NE(HDF_SUCCESS, emcRescue->StartEmcRescueServiceResponse(0, responseInfo, nullptr, 0));
+    EXPECT_NE(HDF_SUCCESS, emcRescue->ConfigEmcRescueRsrpReportResponse(0, responseInfo, nullptr, 0));
+    EXPECT_NE(HDF_SUCCESS, emcRescue->SendEmcRescueMessageResponse(0, responseInfo, nullptr, 0));
+    EXPECT_NE(HDF_SUCCESS, emcRescue->GetCurrentEmcRescueCallsResponse(0, responseInfo, nullptr, 0));
+    EXPECT_NE(HDF_SUCCESS, emcRescue->AnswerEmcRescueCallResponse(0, responseInfo, nullptr, 0));
+
+    EXPECT_NE(HDF_SUCCESS, emcRescue->EmcRescueStateNotify(0, HRilErrNumber::HRIL_ERR_NULL_POINT, nullptr, 0));
+    EXPECT_NE(HDF_SUCCESS, emcRescue->EmcRescueNetListNotify(0, HRilErrNumber::HRIL_ERR_NULL_POINT, nullptr, 0));
+
+    HRilEmcRescueNetworkIndInfo networkInfo;
+    networkInfo.num = 1;
+    networkInfo.info[0].networkId = 0;
+    networkInfo.info[1].rsrp = 0;
+    EXPECT_NE(HDF_SUCCESS, emcRescue->EmcRescueNetListNotify(0, HRilErrNumber::HRIL_ERR_NULL_POINT,
+        &networkInfo, 0));
+
+    networkInfo.num = -1;
+    EXPECT_NE(HDF_SUCCESS, emcRescue->EmcRescueNetListNotify(0, HRilErrNumber::HRIL_ERR_NULL_POINT,
+        &networkInfo, sizeof(networkInfo)));
+    
+    networkInfo.num = MAX_EMC_RESCUE_COMM_DOMAIN_NUM + 1;
+    EXPECT_NE(HDF_SUCCESS, emcRescue->EmcRescueNetListNotify(0, HRilErrNumber::HRIL_ERR_NULL_POINT,
+        &networkInfo, sizeof(networkInfo)));
+
+    EXPECT_NE(HDF_SUCCESS, emcRescue->EmcRescueCellularDetectedNotify(0, HRilErrNumber::HRIL_ERR_NULL_POINT,
+        nullptr, 0));
+    EXPECT_NE(HDF_SUCCESS, emcRescue->EmcRescueNetGroupNotify(0, HRilErrNumber::HRIL_ERR_NULL_POINT, nullptr, 0));
+    EXPECT_NE(HDF_SUCCESS, emcRescue->EmcRescueRsrpNotify(0, HRilErrNumber::HRIL_ERR_NULL_POINT, nullptr, 0));
+    EXPECT_NE(HDF_SUCCESS, emcRescue->EmcRescueNetStatusNotify(0, HRilErrNumber::HRIL_ERR_NULL_POINT, nullptr, 0));
+    EXPECT_NE(HDF_SUCCESS, emcRescue->EmcRescueCallStateUpdated(0, HRilErrNumber::HRIL_ERR_NULL_POINT, nullptr, 0));
+    EXPECT_NE(HDF_SUCCESS, emcRescue->NewEmcRescueMessageNotify(0, HRilErrNumber::HRIL_ERR_NULL_POINT, nullptr, 0));
+}
+
 /**
  * @tc.number   Telephony_HrilManager_Call_001
  * @tc.name     test error branch
@@ -288,6 +513,7 @@ HWTEST_F(BranchTest, Telephony_HrilManager_Call_001, Function | MediumTest | Lev
     manager->OnNetworkReport(0, nullptr, nullptr, 0);
     manager->OnSimReport(0, nullptr, nullptr, 0);
     manager->OnSmsReport(0, nullptr, nullptr, 0);
+    manager->OnEmcRescueReport(0, nullptr, nullptr, 0);
     HRilRegOps(nullptr);
     ReleaseRilAdapter();
     OnTimerCallback(nullptr, nullptr, nullptr);
@@ -306,13 +532,14 @@ HWTEST_F(BranchTest, Telephony_HrilManager_Call_001, Function | MediumTest | Lev
     OnNetworkReport(0, g_report, nullptr, 0);
     OnSimReport(0, g_report, nullptr, 0);
     OnSmsReport(0, g_report, nullptr, 0);
- 
+    OnEmcRescueReport(0, g_report, nullptr, 0);
     manager->OnCallReport(0, &g_report, nullptr, 0);
     manager->OnDataReport(0, &g_report, nullptr, 0);
     manager->OnModemReport(0, &g_report, nullptr, 0);
     manager->OnNetworkReport(0, &g_report, nullptr, 0);
     manager->OnSimReport(0, &g_report, nullptr, 0);
     manager->OnSmsReport(0, &g_report, nullptr, 0);
+    manager->OnEmcRescueReport(0, &g_report, nullptr, 0);
     InitRilAdapter();
 }
 

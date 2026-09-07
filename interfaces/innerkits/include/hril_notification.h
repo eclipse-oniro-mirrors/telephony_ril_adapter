@@ -170,6 +170,35 @@ typedef enum {
     /** Called when restart rild nv match. */
     HNOTI_MODEM_RESTART_RILD_NV_MATCH,
 
-    HNOTI_COMMON_END = 1599,
+    HNOTI_EMC_RESCUE_BASE = 1600,
+
+    /** Emergency rescue number UE status indicator */
+    HNOTI_EMC_RESCUE_MBER_ROLE,
+
+    /** Emergency rescue net search result report */
+    HNOTI_EMC_RESCUE_NETWORK_INFO,
+
+    /** In emergency rescue network, the cellular network detection report */
+    HNOTI_EMC_RESCUE_CELL_SCAN_INFO,
+
+    /** Emergency rescue member UE info report */
+    HNOTI_EMC_RESCUE_MEMBER,
+
+    /** Emergency rescue signal quality report */
+    HNOTI_EMC_RESCUE_RSRP,
+
+    /** Emergency rescue service status report */
+    HNOTI_EMC_RESCUE_SRV_STATUS,
+
+    /** Emergency rescue call status report */
+    HNOTI_EMC_RESCUE_CALL_STATE_CHANGED,
+
+    /** Emergency rescue call end indictor */
+    HNOTI_EMC_RESCUE_CALL_END,
+ 
+    /** Emergency rescue message report */
+    HNOTI_EMC_RESCUE_NEW_SMS,
+
+    HNOTI_COMMON_END = 1699,
 } HRilNotification;
 #endif // OHOS_RIL_NOTIFICATION_H
