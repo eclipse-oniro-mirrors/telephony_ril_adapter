@@ -17,17 +17,26 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <fuzzer/FuzzedDataProvider.h>
 
-#include "hril_vendor_sms_defs.h"
 #include "hril_manager.h"
 #include "hril_notification.h"
+#include "hril_vendor_sms_defs.h"
 #include "system_ability_definition.h"
 
 using namespace OHOS::Telephony;
 
 namespace OHOS {
+namespace {
 constexpr int32_t SLOT_NUM = 2;
+constexpr int32_t MAX_ERR_NUM = 10;
+constexpr int32_t MAX_MSG_REF = 255;
+constexpr int32_t MAX_SMS_ERR_CODE = 100;
+constexpr int32_t MAX_RECORD_NUM = 255;
+constexpr int32_t MAX_CB_ID = 65535;
+constexpr int32_t MAX_CB_PAGE = 15;
+constexpr int32_t MAX_CB_LENGTH = 2;
 constexpr const char *TEST_PDU = "00";
 
 void DoSomethingInterestingWithMyAPI(const uint8_t *data, size_t size)
@@ -38,7 +47,7 @@ void DoSomethingInterestingWithMyAPI(const uint8_t *data, size_t size)
 
     FuzzedDataProvider fdp(data, size);
     int32_t slotId = fdp.ConsumeIntegralInRange<int32_t>(0, SLOT_NUM - 1);
-    HRilErrNumber error = static_cast<HRilErrNumber>(fdp.ConsumeIntegralInRange<int32_t>(0, 10));
+    HRilErrNumber error = static_cast<HRilErrNumber>(fdp.ConsumeIntegralInRange<int32_t>(0, MAX_ERR_NUM));
 
     HRilNotification notifyIds[] = {
         HNOTI_SMS_NEW_CDMA_SMS,
@@ -52,40 +61,44 @@ void DoSomethingInterestingWithMyAPI(const uint8_t *data, size_t size)
     size_t index = fdp.ConsumeIntegralInRange<size_t>(0, NOTIFY_COUNT - 1);
     HRilNotification notifyId = notifyIds[index];
 
-    struct ReportInfo report;
+    struct ReportInfo report = {};
     report.error = error;
     report.notifyId = notifyId;
     report.type = HRIL_NOTIFICATION;
 
     switch (notifyId) {
-        case HNOTI_SMS_NEW_CDMA_SMS:
-        case HNOTI_SMS_STATUS_REPORT: {
-            HRilSmsResponse smsResponse;
-            smsResponse.msgRef = fdp.ConsumeIntegralInRange<int32_t>(0, 255);
+        case HNOTI_SMS_NEW_CDMA_SMS: {
+            HRilSmsResponse smsResponse = {};
+            smsResponse.msgRef = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_MSG_REF);
             smsResponse.pdu = const_cast<char *>(TEST_PDU);
-            smsResponse.errCode = fdp.ConsumeIntegralInRange<int32_t>(0, 100);
+            smsResponse.errCode = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_SMS_ERR_CODE);
             HRilManager::GetInstance().OnSmsReport(slotId, &report,
-                (const uint8_t *)&smsResponse, sizeof(HRilSmsResponse));
+                reinterpret_cast<const uint8_t *>(&smsResponse), sizeof(HRilSmsResponse));
+            break;
+        }
+        case HNOTI_SMS_STATUS_REPORT: {
+            HRilManager::GetInstance().OnSmsReport(slotId, &report,
+                reinterpret_cast<const uint8_t *>(TEST_PDU), strlen(TEST_PDU));
             break;
         }
         case HNOTI_SMS_NEW_SMS_STORED_ON_SIM: {
-            int32_t recordNumber = fdp.ConsumeIntegralInRange<int32_t>(0, 255);
+            int32_t recordNumber = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_RECORD_NUM);
             HRilManager::GetInstance().OnSmsReport(slotId, &report,
-                (const uint8_t *)&recordNumber, sizeof(int32_t));
+                reinterpret_cast<const uint8_t *>(&recordNumber), sizeof(int32_t));
             break;
         }
         case HNOTI_CB_CONFIG_REPORT: {
-            HRilCBConfigReportInfo cbConfig;
-            cbConfig.sn = fdp.ConsumeIntegralInRange<int32_t>(0, 65535);
-            cbConfig.mid = fdp.ConsumeIntegralInRange<int32_t>(0, 65535);
-            cbConfig.page = fdp.ConsumeIntegralInRange<int32_t>(0, 15);
-            cbConfig.pages = fdp.ConsumeIntegralInRange<int32_t>(0, 15);
+            HRilCBConfigReportInfo cbConfig = {};
+            [invalid URL] = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_CB_ID);
+            cbConfig.mid = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_CB_ID);
+            [invalid URL] = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_CB_PAGE);
+            cbConfig.pages = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_CB_PAGE);
             cbConfig.dcs = const_cast<char *>(TEST_PDU);
-            cbConfig.data = const_cast<char *>(TEST_PDU);
-            cbConfig.length = fdp.ConsumeIntegralInRange<int32_t>(0, 100);
+            [invalid URL] = const_cast<char *>(TEST_PDU);
+            cbConfig.length = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_CB_LENGTH);
             cbConfig.pdu = const_cast<char *>(TEST_PDU);
             HRilManager::GetInstance().OnSmsReport(slotId, &report,
-                (const uint8_t *)&cbConfig, sizeof(HRilCBConfigReportInfo));
+                reinterpret_cast<const uint8_t *>(&cbConfig), sizeof(HRilCBConfigReportInfo));
             break;
         }
         case HNOTI_SMS_SIM_SMS_MEMORY_FULL: {
@@ -96,6 +109,7 @@ void DoSomethingInterestingWithMyAPI(const uint8_t *data, size_t size)
             break;
     }
 }
+} // namespace
 } // namespace OHOS
 
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
