@@ -77,8 +77,6 @@
             "test": [
                 "//base/telephony/ril_adapter/test:unittest",
                 "//base/telephony/ril_adapter/test/fuzztest:fuzztest",
-                "//base/telephony/ril_adapter/test:unittest",
-                "//base/telephony/ril_adapter/test/fuzztest:fuzztest",
                 "//base/telephony/ril_adapter/test/fuzztest/hrilcall_fuzzer:fuzztest",
                 "//base/telephony/ril_adapter/test/fuzztest/hrilsms_fuzzer:fuzztest",
                 "//base/telephony/ril_adapter/test/fuzztest/hrilsim_fuzzer:fuzztest",
