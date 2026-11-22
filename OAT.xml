@@ -57,6 +57,15 @@ Note:If the text contains special characters, please escape them according to th
 <configuration>
     <oatconfig> 
         <filefilterlist>
+            <filefilter name="defaultFilter" desc="Files not to check">
+                <filteritem type="filepath" name="test/fuzztest/.*/corpus/.*" desc="Fuzzer corpus seed files"/>
+            </filefilter>
+            <filefilter name="defaultPolicyFilter" desc="Filters for compatibility, license header policies">
+                <filteritem type="filepath" name="test/fuzztest/.*/corpus/.*" desc="Fuzzer corpus seed files"/>
+            </filefilter>
+            <filefilter name="copyrightPolicyFilter" desc="Filters for copyright header policies">
+                <filteritem type="filepath" name="test/fuzztest/.*/corpus/.*" desc="Fuzzer corpus seed files"/>
+            </filefilter>
             <filefilter name="binaryFileTypePolicyFilter" desc="Filters for binary file policies" >
                 <filteritem type="filename" name="*.png" desc="architecture diagram of the ril adapter module."/>
             </filefilter>
