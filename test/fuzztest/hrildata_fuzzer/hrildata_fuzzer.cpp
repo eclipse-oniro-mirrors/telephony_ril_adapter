@@ -33,33 +33,9 @@ constexpr int32_t MAX_ERR_NUM = 10;
 constexpr int32_t MAX_LINK_KBPS = 1000000;
 constexpr int32_t MAX_SLICE_DATA = 100;
 
-void DoSomethingInterestingWithMyAPI(const uint8_t *data, size_t size)
+void DispatchDataNotification(int32_t slotId, const struct ReportInfo &report, FuzzedDataProvider &fdp)
 {
-    if (data == nullptr || size == 0) {
-        return;
-    }
-
-    FuzzedDataProvider fdp(data, size);
-    int32_t slotId = fdp.ConsumeIntegralInRange<int32_t>(0, SLOT_NUM - 1);
-    HRilErrNumber error = static_cast<HRilErrNumber>(fdp.ConsumeIntegralInRange<int32_t>(0, MAX_ERR_NUM));
-
-    HRilNotification notifyIds[] = {
-        HNOTI_DATA_LINK_CAPABILITY_UPDATED,
-        HNOTI_DATA_NETWORKSLICE_URSP_RPT,
-        HNOTI_DATA_NETWORKSLICE_ALLOWED_NSSAI_RPT,
-        HNOTI_DATA_NETWORKSLICE_EHPLMN_RPT
-    };
-    constexpr size_t NOTIFY_COUNT = sizeof(notifyIds) / sizeof(notifyIds[0]);
-
-    size_t index = fdp.ConsumeIntegralInRange<size_t>(0, NOTIFY_COUNT - 1);
-    HRilNotification notifyId = notifyIds[index];
-
-    struct ReportInfo report = {};
-    report.error = error;
-    report.notifyId = notifyId;
-    report.type = HRIL_NOTIFICATION;
-
-    switch (notifyId) {
+    switch (report.notifyId) {
         case HNOTI_DATA_LINK_CAPABILITY_UPDATED: {
             HRilDataLinkCapability linkCap = {};
             linkCap.primaryDownlinkKbps = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_LINK_KBPS);
@@ -81,6 +57,32 @@ void DoSomethingInterestingWithMyAPI(const uint8_t *data, size_t size)
         default:
             break;
     }
+}
+
+void DoSomethingInterestingWithMyAPI(const uint8_t *data, size_t size)
+{
+    if (data == nullptr || size == 0) {
+        return;
+    }
+
+    FuzzedDataProvider fdp(data, size);
+    int32_t slotId = fdp.ConsumeIntegralInRange<int32_t>(0, SLOT_NUM - 1);
+    HRilErrNumber error = static_cast<HRilErrNumber>(fdp.ConsumeIntegralInRange<int32_t>(0, MAX_ERR_NUM));
+
+    HRilNotification notifyIds[] = {
+        HNOTI_DATA_LINK_CAPABILITY_UPDATED,
+        HNOTI_DATA_NETWORKSLICE_URSP_RPT,
+        HNOTI_DATA_NETWORKSLICE_ALLOWED_NSSAI_RPT,
+        HNOTI_DATA_NETWORKSLICE_EHPLMN_RPT
+    };
+    constexpr size_t notifyCount = sizeof(notifyIds) / sizeof(notifyIds[0]);
+    size_t index = fdp.ConsumeIntegralInRange<size_t>(0, notifyCount - 1);
+
+    struct ReportInfo report = {};
+    report.error = error;
+    report.notifyId = notifyIds[index];
+    report.type = HRIL_NOTIFICATION;
+    DispatchDataNotification(slotId, report, fdp);
 }
 } // namespace
 } // namespace OHOS
