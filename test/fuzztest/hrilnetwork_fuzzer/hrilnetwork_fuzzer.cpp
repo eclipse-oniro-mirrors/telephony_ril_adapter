@@ -52,6 +52,47 @@ constexpr int32_t MAX_PLMN_CODE = 999;
 constexpr int32_t MAX_NET_STATE = 3;
 constexpr const char *TEST_TIME = "2022/01/01 12:00:00+08";
 
+void FuzzRegStatusInfo(int32_t slotId, const struct ReportInfo &report, FuzzedDataProvider &fdp)
+{
+    HRilRegStatusInfo regStatus = {};
+    regStatus.regType = static_cast<HRilRegType>(fdp.ConsumeIntegralInRange<int32_t>(1, MAX_REG_TYPE));
+    regStatus.regMsgType = static_cast<HRilRegMsgType>(fdp.ConsumeIntegralInRange<int32_t>(0, 1));
+    regStatus.notifyMode =
+        static_cast<HRilRegNotifyMode>(fdp.ConsumeIntegralInRange<int32_t>(0, MAX_NOTIFY_MODE));
+    regStatus.regStatus = static_cast<HRilRegStatus>(fdp.ConsumeIntegralInRange<int32_t>(0, MAX_REG_STATUS));
+    regStatus.lacCode = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_LAC_CODE);
+    regStatus.cellId = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_CELL_ID);
+    regStatus.actType = static_cast<HRilRadioTech>(fdp.ConsumeIntegralInRange<int32_t>(0, MAX_RADIO_TECH));
+    regStatus.isNrAvailable = fdp.ConsumeIntegralInRange<int32_t>(0, 1);
+    regStatus.isEnDcAvailable = fdp.ConsumeIntegralInRange<int32_t>(0, 1);
+    regStatus.isDcNrRestricted = fdp.ConsumeIntegralInRange<int32_t>(0, 1);
+    HRilManager::GetInstance().OnNetworkReport(slotId, &report,
+        reinterpret_cast<const uint8_t *>(&regStatus), sizeof(HRilRegStatusInfo));
+}
+
+void FuzzSignalStrength(int32_t slotId, const struct ReportInfo &report, FuzzedDataProvider &fdp)
+{
+    HRilRssi rssi = {};
+    rssi.gsmRssi.rxlev = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_RXLEV);
+    rssi.gsmRssi.ber = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_BER);
+    rssi.lteRssi.rxlev = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_RXLEV);
+    rssi.lteRssi.rsrp = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_RSRP);
+    rssi.lteRssi.rsrq = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_RSRQ);
+    rssi.lteRssi.snr = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_SNR);
+    HRilManager::GetInstance().OnNetworkReport(slotId, &report,
+        reinterpret_cast<const uint8_t *>(&rssi), sizeof(HRilRssi));
+}
+
+void FuzzImsRegStatus(int32_t slotId, const struct ReportInfo &report, FuzzedDataProvider &fdp)
+{
+    HRilImsRegStatusInfo imsReg = {};
+    imsReg.notifyType = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_NOTIFY_MODE);
+    imsReg.regInfo = fdp.ConsumeIntegralInRange<int32_t>(0, 1);
+    imsReg.extInfo = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_IMS_EXT_INFO);
+    HRilManager::GetInstance().OnNetworkReport(slotId, &report,
+        reinterpret_cast<const uint8_t *>(&imsReg), sizeof(HRilImsRegStatusInfo));
+}
+
 void FuzzPhyChannelConfig(int32_t slotId, const struct ReportInfo &report, FuzzedDataProvider &fdp)
 {
     HRilPhyChannelConfig phyCfg = {};
@@ -88,6 +129,42 @@ void FuzzCurrentCellInfo(int32_t slotId, const struct ReportInfo &report, Fuzzed
         reinterpret_cast<const uint8_t *>(&cellList), sizeof(CurrentCellInfoList));
 }
 
+void DispatchNetworkNotification(int32_t slotId, const struct ReportInfo &report, FuzzedDataProvider &fdp)
+{
+    switch (report.notifyId) {
+        case HNOTI_NETWORK_CS_REG_STATUS_UPDATED:
+        case HNOTI_NETWORK_PS_REG_STATUS_UPDATED:
+            FuzzRegStatusInfo(slotId, report, fdp);
+            break;
+        case HNOTI_NETWORK_SIGNAL_STRENGTH_UPDATED:
+            FuzzSignalStrength(slotId, report, fdp);
+            break;
+        case HNOTI_NETWORK_TIME_UPDATED:
+        case HNOTI_NETWORK_TIME_ZONE_UPDATED:
+            HRilManager::GetInstance().OnNetworkReport(slotId, &report,
+                reinterpret_cast<const uint8_t *>(TEST_TIME), strlen(TEST_TIME) + 1);
+            break;
+        case HNOTI_NETWORK_IMS_REG_STATUS_UPDATED:
+            FuzzImsRegStatus(slotId, report, fdp);
+            break;
+        case HNOTI_NETWORK_PHY_CHNL_CFG_UPDATED:
+            FuzzPhyChannelConfig(slotId, report, fdp);
+            break;
+        case HNOTI_NETWORK_CURRENT_CELL_UPDATED:
+            FuzzCurrentCellInfo(slotId, report, fdp);
+            break;
+        case HNOTI_NETWORK_RRC_CONNECTION_STATE_UPDATED:
+        case HNOTI_NETWORK_RESTRICTED_STATE_UPDATED: {
+            int32_t state = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_NET_STATE);
+            HRilManager::GetInstance().OnNetworkReport(slotId, &report,
+                reinterpret_cast<const uint8_t *>(&state), sizeof(int32_t));
+            break;
+        }
+        default:
+            break;
+    }
+}
+
 void DoSomethingInterestingWithMyAPI(const uint8_t *data, size_t size)
 {
     if (data == nullptr || size == 0) {
@@ -110,80 +187,14 @@ void DoSomethingInterestingWithMyAPI(const uint8_t *data, size_t size)
         HNOTI_NETWORK_RRC_CONNECTION_STATE_UPDATED,
         HNOTI_NETWORK_RESTRICTED_STATE_UPDATED
     };
-    constexpr size_t NOTIFY_COUNT = sizeof(notifyIds) / sizeof(notifyIds[0]);
-
-    size_t index = fdp.ConsumeIntegralInRange<size_t>(0, NOTIFY_COUNT - 1);
-    HRilNotification notifyId = notifyIds[index];
+    constexpr size_t notifyCount = sizeof(notifyIds) / sizeof(notifyIds[0]);
+    size_t index = fdp.ConsumeIntegralInRange<size_t>(0, notifyCount - 1);
 
     struct ReportInfo report = {};
     report.error = error;
-    report.notifyId = notifyId;
+    report.notifyId = notifyIds[index];
     report.type = HRIL_NOTIFICATION;
-
-    switch (notifyId) {
-        case HNOTI_NETWORK_CS_REG_STATUS_UPDATED:
-        case HNOTI_NETWORK_PS_REG_STATUS_UPDATED: {
-            HRilRegStatusInfo regStatus = {};
-            regStatus.regType = static_cast<HRilRegType>(fdp.ConsumeIntegralInRange<int32_t>(1, MAX_REG_TYPE));
-            regStatus.regMsgType = static_cast<HRilRegMsgType>(fdp.ConsumeIntegralInRange<int32_t>(0, 1));
-            regStatus.notifyMode =
-                static_cast<HRilRegNotifyMode>(fdp.ConsumeIntegralInRange<int32_t>(0, MAX_NOTIFY_MODE));
-            regStatus.regStatus = static_cast<HRilRegStatus>(fdp.ConsumeIntegralInRange<int32_t>(0, MAX_REG_STATUS));
-            regStatus.lacCode = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_LAC_CODE);
-            regStatus.cellId = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_CELL_ID);
-            regStatus.actType = static_cast<HRilRadioTech>(fdp.ConsumeIntegralInRange<int32_t>(0, MAX_RADIO_TECH));
-            regStatus.isNrAvailable = fdp.ConsumeIntegralInRange<int32_t>(0, 1);
-            regStatus.isEnDcAvailable = fdp.ConsumeIntegralInRange<int32_t>(0, 1);
-            regStatus.isDcNrRestricted = fdp.ConsumeIntegralInRange<int32_t>(0, 1);
-            HRilManager::GetInstance().OnNetworkReport(slotId, &report,
-                reinterpret_cast<const uint8_t *>(&regStatus), sizeof(HRilRegStatusInfo));
-            break;
-        }
-        case HNOTI_NETWORK_SIGNAL_STRENGTH_UPDATED: {
-            HRilRssi rssi = {};
-            rssi.gsmRssi.rxlev = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_RXLEV);
-            rssi.gsmRssi.ber = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_BER);
-            rssi.lteRssi.rxlev = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_RXLEV);
-            rssi.lteRssi.rsrp = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_RSRP);
-            rssi.lteRssi.rsrq = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_RSRQ);
-            rssi.lteRssi.snr = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_SNR);
-            HRilManager::GetInstance().OnNetworkReport(slotId, &report,
-                reinterpret_cast<const uint8_t *>(&rssi), sizeof(HRilRssi));
-            break;
-        }
-        case HNOTI_NETWORK_TIME_UPDATED:
-        case HNOTI_NETWORK_TIME_ZONE_UPDATED: {
-            HRilManager::GetInstance().OnNetworkReport(slotId, &report,
-                reinterpret_cast<const uint8_t *>(TEST_TIME), strlen(TEST_TIME) + 1);
-            break;
-        }
-        case HNOTI_NETWORK_IMS_REG_STATUS_UPDATED: {
-            HRilImsRegStatusInfo imsReg = {};
-            imsReg.notifyType = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_NOTIFY_MODE);
-            imsReg.regInfo = fdp.ConsumeIntegralInRange<int32_t>(0, 1);
-            imsReg.extInfo = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_IMS_EXT_INFO);
-            HRilManager::GetInstance().OnNetworkReport(slotId, &report,
-                reinterpret_cast<const uint8_t *>(&imsReg), sizeof(HRilImsRegStatusInfo));
-            break;
-        }
-        case HNOTI_NETWORK_PHY_CHNL_CFG_UPDATED: {
-            FuzzPhyChannelConfig(slotId, report, fdp);
-            break;
-        }
-        case HNOTI_NETWORK_CURRENT_CELL_UPDATED: {
-            FuzzCurrentCellInfo(slotId, report, fdp);
-            break;
-        }
-        case HNOTI_NETWORK_RRC_CONNECTION_STATE_UPDATED:
-        case HNOTI_NETWORK_RESTRICTED_STATE_UPDATED: {
-            int32_t state = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_NET_STATE);
-            HRilManager::GetInstance().OnNetworkReport(slotId, &report,
-                reinterpret_cast<const uint8_t *>(&state), sizeof(int32_t));
-            break;
-        }
-        default:
-            break;
-    }
+    DispatchNetworkNotification(slotId, report, fdp);
 }
 } // namespace
 } // namespace OHOS
