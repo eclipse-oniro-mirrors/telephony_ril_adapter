@@ -17,17 +17,26 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <fuzzer/FuzzedDataProvider.h>
 
-#include "hril_vendor_sim_defs.h"
 #include "hril_manager.h"
 #include "hril_notification.h"
+#include "hril_vendor_sim_defs.h"
 #include "system_ability_definition.h"
 
 using namespace OHOS::Telephony;
 
 namespace OHOS {
+namespace {
 constexpr int32_t SLOT_NUM = 2;
+constexpr int32_t MAX_ERR_NUM = 10;
+constexpr int32_t MAX_CALL_SETUP_TIMEOUT = 60;
+constexpr int32_t MAX_SESSION_ID = 10;
+constexpr int32_t MAX_PROTOCOL_PHASE = 3;
+constexpr int32_t MAX_RADIO_TECH = 15;
+constexpr int32_t MAX_MODEM_ID = 3;
+constexpr int32_t MAX_PROTOCOL_STATUS = 2;
 constexpr const char *TEST_CMD = "D0";
 
 void DoSomethingInterestingWithMyAPI(const uint8_t *data, size_t size)
@@ -38,7 +47,7 @@ void DoSomethingInterestingWithMyAPI(const uint8_t *data, size_t size)
 
     FuzzedDataProvider fdp(data, size);
     int32_t slotId = fdp.ConsumeIntegralInRange<int32_t>(0, SLOT_NUM - 1);
-    HRilErrNumber error = static_cast<HRilErrNumber>(fdp.ConsumeIntegralInRange<int32_t>(0, 10));
+    HRilErrNumber error = static_cast<HRilErrNumber>(fdp.ConsumeIntegralInRange<int32_t>(0, MAX_ERR_NUM));
 
     HRilNotification notifyIds[] = {
         HNOTI_SIM_STATUS_CHANGED,
@@ -54,7 +63,7 @@ void DoSomethingInterestingWithMyAPI(const uint8_t *data, size_t size)
     size_t index = fdp.ConsumeIntegralInRange<size_t>(0, NOTIFY_COUNT - 1);
     HRilNotification notifyId = notifyIds[index];
 
-    struct ReportInfo report;
+    struct ReportInfo report = {};
     report.error = error;
     report.notifyId = notifyId;
     report.type = HRIL_NOTIFICATION;
@@ -73,28 +82,29 @@ void DoSomethingInterestingWithMyAPI(const uint8_t *data, size_t size)
             break;
         }
         case HNOTI_SIM_STK_CALL_SETUP_NOTIFY: {
-            int32_t timeout = fdp.ConsumeIntegralInRange<int32_t>(0, 60);
+            int32_t timeout = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_CALL_SETUP_TIMEOUT);
             HRilManager::GetInstance().OnSimReport(slotId, &report,
-                (const uint8_t *)&timeout, sizeof(int32_t));
+                reinterpret_cast<const uint8_t *>(&timeout), sizeof(int32_t));
             break;
         }
         case HNOTI_SIM_RADIO_PROTOCOL_UPDATED: {
-            HRilRadioProtocol protocol;
-            protocol.sessionId = fdp.ConsumeIntegralInRange<int32_t>(0, 10);
+            HRilRadioProtocol protocol = {};
+            protocol.sessionId = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_SESSION_ID);
             protocol.phase = static_cast<HRilRadioProtocolPhase>(
-                fdp.ConsumeIntegralInRange<int32_t>(0, 3));
-            protocol.technology = fdp.ConsumeIntegralInRange<int32_t>(0, 15);
-            protocol.modemId = fdp.ConsumeIntegralInRange<int32_t>(0, 3);
+                fdp.ConsumeIntegralInRange<int32_t>(0, MAX_PROTOCOL_PHASE));
+            [invalid URL] = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_RADIO_TECH);
+            protocol.modemId = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_MODEM_ID);
             protocol.status = static_cast<HRilRadioProtocolStatus>(
-                fdp.ConsumeIntegralInRange<int32_t>(0, 2));
+                fdp.ConsumeIntegralInRange<int32_t>(0, MAX_PROTOCOL_STATUS));
             HRilManager::GetInstance().OnSimReport(slotId, &report,
-                (const uint8_t *)&protocol, sizeof(HRilRadioProtocol));
+                reinterpret_cast<const uint8_t *>(&protocol), sizeof(HRilRadioProtocol));
             break;
         }
         default:
             break;
     }
 }
+} // namespace
 } // namespace OHOS
 
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
