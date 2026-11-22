@@ -39,6 +39,54 @@ constexpr int32_t MAX_SYS_MODE = 15;
 constexpr int32_t MAX_RADIO_TECH = 15;
 constexpr int32_t MAX_MODEM_RESULT = 3;
 
+void FuzzVoiceRadioTech(int32_t slotId, const struct ReportInfo &report, FuzzedDataProvider &fdp)
+{
+    HRilVoiceRadioInfo voiceRadio = {};
+    voiceRadio.srvStatus = static_cast<HRilSrvStatus>(
+        fdp.ConsumeIntegralInRange<int32_t>(0, MAX_SRV_STATUS));
+    voiceRadio.srvDomain = static_cast<HRilSrvDomain>(
+        fdp.ConsumeIntegralInRange<int32_t>(0, MAX_SRV_DOMAIN));
+    voiceRadio.roamStatus = static_cast<HRilRoamStatus>(
+        fdp.ConsumeIntegralInRange<int32_t>(0, 1));
+    voiceRadio.simStatus = static_cast<HRilSimStatus>(
+        fdp.ConsumeIntegralInRange<int32_t>(0, MAX_SIM_STATUS));
+    voiceRadio.lockStatus = static_cast<HRilSimLockStatus>(
+        fdp.ConsumeIntegralInRange<int32_t>(0, MAX_LOCK_STATUS));
+    voiceRadio.sysMode = static_cast<HRilSysMode>(
+        fdp.ConsumeIntegralInRange<int32_t>(0, MAX_SYS_MODE));
+    voiceRadio.sysModeName = nullptr;
+    voiceRadio.actType = static_cast<HRilRadioTech>(
+        fdp.ConsumeIntegralInRange<int32_t>(0, MAX_RADIO_TECH));
+    voiceRadio.actName = nullptr;
+    HRilManager::GetInstance().OnModemReport(slotId, &report,
+        reinterpret_cast<const uint8_t *>(&voiceRadio), sizeof(HRilVoiceRadioInfo));
+}
+
+void DispatchModemNotification(int32_t slotId, const struct ReportInfo &report, FuzzedDataProvider &fdp)
+{
+    switch (report.notifyId) {
+        case HNOTI_MODEM_RADIO_STATE_UPDATED: {
+            int32_t radioState = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_RADIO_STATE);
+            HRilManager::GetInstance().OnModemReport(slotId, &report,
+                reinterpret_cast<const uint8_t *>(&radioState), sizeof(int32_t));
+            break;
+        }
+        case HNOTI_MODEM_VOICE_TECH_UPDATED:
+            FuzzVoiceRadioTech(slotId, report, fdp);
+            break;
+        case HNOTI_MODEM_DSDS_MODE_UPDATED:
+        case HNOTI_MODEM_NCFG_FINISHED_RESULT:
+        case HNOTI_MODEM_RESTART_RILD_NV_MATCH: {
+            int32_t result = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_MODEM_RESULT);
+            HRilManager::GetInstance().OnModemReport(slotId, &report,
+                reinterpret_cast<const uint8_t *>(&result), sizeof(int32_t));
+            break;
+        }
+        default:
+            break;
+    }
+}
+
 void DoSomethingInterestingWithMyAPI(const uint8_t *data, size_t size)
 {
     if (data == nullptr || size == 0) {
@@ -56,56 +104,14 @@ void DoSomethingInterestingWithMyAPI(const uint8_t *data, size_t size)
         HNOTI_MODEM_NCFG_FINISHED_RESULT,
         HNOTI_MODEM_RESTART_RILD_NV_MATCH
     };
-    constexpr size_t NOTIFY_COUNT = sizeof(notifyIds) / sizeof(notifyIds[0]);
-
-    size_t index = fdp.ConsumeIntegralInRange<size_t>(0, NOTIFY_COUNT - 1);
-    HRilNotification notifyId = notifyIds[index];
+    constexpr size_t notifyCount = sizeof(notifyIds) / sizeof(notifyIds[0]);
+    size_t index = fdp.ConsumeIntegralInRange<size_t>(0, notifyCount - 1);
 
     struct ReportInfo report = {};
     report.error = error;
-    report.notifyId = notifyId;
+    report.notifyId = notifyIds[index];
     report.type = HRIL_NOTIFICATION;
-
-    switch (notifyId) {
-        case HNOTI_MODEM_RADIO_STATE_UPDATED: {
-            int32_t radioState = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_RADIO_STATE);
-            HRilManager::GetInstance().OnModemReport(slotId, &report,
-                reinterpret_cast<const uint8_t *>(&radioState), sizeof(int32_t));
-            break;
-        }
-        case HNOTI_MODEM_VOICE_TECH_UPDATED: {
-            HRilVoiceRadioInfo voiceRadio = {};
-            voiceRadio.srvStatus = static_cast<HRilSrvStatus>(
-                fdp.ConsumeIntegralInRange<int32_t>(0, MAX_SRV_STATUS));
-            voiceRadio.srvDomain = static_cast<HRilSrvDomain>(
-                fdp.ConsumeIntegralInRange<int32_t>(0, MAX_SRV_DOMAIN));
-            voiceRadio.roamStatus = static_cast<HRilRoamStatus>(
-                fdp.ConsumeIntegralInRange<int32_t>(0, 1));
-            voiceRadio.simStatus = static_cast<HRilSimStatus>(
-                fdp.ConsumeIntegralInRange<int32_t>(0, MAX_SIM_STATUS));
-            voiceRadio.lockStatus = static_cast<HRilSimLockStatus>(
-                fdp.ConsumeIntegralInRange<int32_t>(0, MAX_LOCK_STATUS));
-            voiceRadio.sysMode = static_cast<HRilSysMode>(
-                fdp.ConsumeIntegralInRange<int32_t>(0, MAX_SYS_MODE));
-            voiceRadio.sysModeName = nullptr;
-            voiceRadio.actType = static_cast<HRilRadioTech>(
-                fdp.ConsumeIntegralInRange<int32_t>(0, MAX_RADIO_TECH));
-            voiceRadio.actName = nullptr;
-            HRilManager::GetInstance().OnModemReport(slotId, &report,
-                reinterpret_cast<const uint8_t *>(&voiceRadio), sizeof(HRilVoiceRadioInfo));
-            break;
-        }
-        case HNOTI_MODEM_DSDS_MODE_UPDATED:
-        case HNOTI_MODEM_NCFG_FINISHED_RESULT:
-        case HNOTI_MODEM_RESTART_RILD_NV_MATCH: {
-            int32_t result = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_MODEM_RESULT);
-            HRilManager::GetInstance().OnModemReport(slotId, &report,
-                reinterpret_cast<const uint8_t *>(&result), sizeof(int32_t));
-            break;
-        }
-        default:
-            break;
-    }
+    DispatchModemNotification(slotId, report, fdp);
 }
 } // namespace
 } // namespace OHOS
