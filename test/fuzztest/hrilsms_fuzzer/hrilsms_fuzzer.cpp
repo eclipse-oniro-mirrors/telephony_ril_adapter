@@ -68,10 +68,11 @@ void DoSomethingInterestingWithMyAPI(const uint8_t *data, size_t size)
 
     switch (notifyId) {
         case HNOTI_SMS_NEW_CDMA_SMS: {
-            HRilSmsResponse smsResponse = {};
-            smsResponse.msgRef = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_MSG_REF);
-            smsResponse.pdu = const_cast<char *>(TEST_PDU);
-            smsResponse.errCode = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_SMS_ERR_CODE);
+            HRilSmsResponse smsResponse = {
+                fdp.ConsumeIntegralInRange<int32_t>(0, MAX_MSG_REF),
+                const_cast<char *>(TEST_PDU),
+                fdp.ConsumeIntegralInRange<int32_t>(0, MAX_SMS_ERR_CODE)
+            };
             HRilManager::GetInstance().OnSmsReport(slotId, &report,
                 reinterpret_cast<const uint8_t *>(&smsResponse), sizeof(HRilSmsResponse));
             break;
@@ -88,15 +89,16 @@ void DoSomethingInterestingWithMyAPI(const uint8_t *data, size_t size)
             break;
         }
         case HNOTI_CB_CONFIG_REPORT: {
-            HRilCBConfigReportInfo cbConfig = {};
-            [invalid URL] = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_CB_ID);
-            cbConfig.mid = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_CB_ID);
-            [invalid URL] = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_CB_PAGE);
-            cbConfig.pages = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_CB_PAGE);
-            cbConfig.dcs = const_cast<char *>(TEST_PDU);
-            [invalid URL] = const_cast<char *>(TEST_PDU);
-            cbConfig.length = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_CB_LENGTH);
-            cbConfig.pdu = const_cast<char *>(TEST_PDU);
+            HRilCBConfigReportInfo cbConfig = {
+                fdp.ConsumeIntegralInRange<int32_t>(0, MAX_CB_ID),
+                fdp.ConsumeIntegralInRange<int32_t>(0, MAX_CB_ID),
+                fdp.ConsumeIntegralInRange<int32_t>(0, MAX_CB_PAGE),
+                fdp.ConsumeIntegralInRange<int32_t>(0, MAX_CB_PAGE),
+                const_cast<char *>(TEST_PDU),
+                const_cast<char *>(TEST_PDU),
+                fdp.ConsumeIntegralInRange<int32_t>(0, MAX_CB_LENGTH),
+                const_cast<char *>(TEST_PDU)
+            };
             HRilManager::GetInstance().OnSmsReport(slotId, &report,
                 reinterpret_cast<const uint8_t *>(&cbConfig), sizeof(HRilCBConfigReportInfo));
             break;
