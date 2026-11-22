@@ -88,14 +88,13 @@ void DoSomethingInterestingWithMyAPI(const uint8_t *data, size_t size)
             break;
         }
         case HNOTI_SIM_RADIO_PROTOCOL_UPDATED: {
-            HRilRadioProtocol protocol = {};
-            protocol.sessionId = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_SESSION_ID);
-            protocol.phase = static_cast<HRilRadioProtocolPhase>(
-                fdp.ConsumeIntegralInRange<int32_t>(0, MAX_PROTOCOL_PHASE));
-            [invalid URL] = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_RADIO_TECH);
-            protocol.modemId = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_MODEM_ID);
-            protocol.status = static_cast<HRilRadioProtocolStatus>(
-                fdp.ConsumeIntegralInRange<int32_t>(0, MAX_PROTOCOL_STATUS));
+            HRilRadioProtocol protocol = {
+                fdp.ConsumeIntegralInRange<int32_t>(0, MAX_SESSION_ID),
+                static_cast<HRilRadioProtocolPhase>(fdp.ConsumeIntegralInRange<int32_t>(0, MAX_PROTOCOL_PHASE)),
+                fdp.ConsumeIntegralInRange<int32_t>(0, MAX_RADIO_TECH),
+                fdp.ConsumeIntegralInRange<int32_t>(0, MAX_MODEM_ID),
+                static_cast<HRilRadioProtocolStatus>(fdp.ConsumeIntegralInRange<int32_t>(0, MAX_PROTOCOL_STATUS))
+            };
             HRilManager::GetInstance().OnSimReport(slotId, &report,
                 reinterpret_cast<const uint8_t *>(&protocol), sizeof(HRilRadioProtocol));
             break;
