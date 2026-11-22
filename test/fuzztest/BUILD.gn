@@ -25,4 +25,10 @@ group("fuzztest") {
   deps += [ "simstkproactivenotify_fuzzer:fuzztest" ]
   deps += [ "createcdmasms_fuzzer:fuzztest" ]
   deps += [ "residentnetworkupdated_fuzzer:fuzztest" ]
+  deps += [ "hrilcall_fuzzer:fuzztest" ]
+  deps += [ "hrildata_fuzzer:fuzztest" ]
+  deps += [ "hrilmodem_fuzzer:fuzztest" ]
+  deps += [ "hrilnetwork_fuzzer:fuzztest" ]
+  deps += [ "hrilsim_fuzzer:fuzztest" ]
+  deps += [ "hrilsms_fuzzer:fuzztest" ]
 }
