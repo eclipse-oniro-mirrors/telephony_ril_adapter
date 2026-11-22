@@ -34,6 +34,65 @@ constexpr int32_t MAX_SRVCC_STATUS = 4;
 constexpr int32_t MAX_SS_VALUE = 10;
 constexpr int32_t MAX_SUPP_SVC_VALUE = 10;
 
+void FuzzCallSsNotice(int32_t slotId, const struct ReportInfo &report, FuzzedDataProvider &fdp)
+{
+    HRilSsNoticeInfo ssNotice = {};
+    ssNotice.serviceType = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_SS_VALUE);
+    ssNotice.requestType = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_SS_VALUE);
+    ssNotice.serviceClass = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_SS_VALUE);
+    ssNotice.result = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_SS_VALUE);
+    HRilManager::GetInstance().OnCallReport(slotId, &report,
+        reinterpret_cast<const uint8_t *>(&ssNotice), sizeof(HRilSsNoticeInfo));
+}
+
+void FuzzCallSuppSvcNotify(int32_t slotId, const struct ReportInfo &report, FuzzedDataProvider &fdp)
+{
+    HRilSuppSvcNotification suppSvc = {};
+    suppSvc.notificationType = fdp.ConsumeIntegralInRange<int32_t>(0, 1);
+    suppSvc.code = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_SUPP_SVC_VALUE);
+    suppSvc.index = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_SUPP_SVC_VALUE);
+    suppSvc.type = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_SUPP_SVC_VALUE);
+    suppSvc.number = nullptr;
+    HRilManager::GetInstance().OnCallReport(slotId, &report,
+        reinterpret_cast<const uint8_t *>(&suppSvc), sizeof(HRilSuppSvcNotification));
+}
+
+void DispatchCallNotification(int32_t slotId, const struct ReportInfo &report, FuzzedDataProvider &fdp)
+{
+    switch (report.notifyId) {
+        case HNOTI_CALL_STATE_UPDATED:
+            HRilManager::GetInstance().OnCallReport(slotId, &report, nullptr, 0);
+            break;
+        case HNOTI_CALL_RINGBACK_VOICE_REPORT: {
+            int32_t ringbackStatus = fdp.ConsumeIntegralInRange<int32_t>(0, 1);
+            HRilManager::GetInstance().OnCallReport(slotId, &report,
+                reinterpret_cast<const uint8_t *>(&ringbackStatus), sizeof(int32_t));
+            break;
+        }
+        case HNOTI_CALL_SRVCC_STATUS_REPORT: {
+            HRilCallSrvccStatus srvccStatus = {};
+            srvccStatus.status = fdp.ConsumeIntegralInRange<int32_t>(1, MAX_SRVCC_STATUS);
+            HRilManager::GetInstance().OnCallReport(slotId, &report,
+                reinterpret_cast<const uint8_t *>(&srvccStatus), sizeof(HRilCallSrvccStatus));
+            break;
+        }
+        case HNOTI_CALL_SS_REPORT:
+            FuzzCallSsNotice(slotId, report, fdp);
+            break;
+        case HNOTI_CALL_RSRVCC_STATUS_REPORT: {
+            int32_t rsrvccStatus = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_SRVCC_STATUS);
+            HRilManager::GetInstance().OnCallReport(slotId, &report,
+                reinterpret_cast<const uint8_t *>(&rsrvccStatus), sizeof(int32_t));
+            break;
+        }
+        case HNOTI_CALL_SUPP_SVC_NOTIFY:
+            FuzzCallSuppSvcNotify(slotId, report, fdp);
+            break;
+        default:
+            break;
+    }
+}
+
 void DoSomethingInterestingWithMyAPI(const uint8_t *data, size_t size)
 {
     if (data == nullptr || size == 0) {
@@ -52,64 +111,14 @@ void DoSomethingInterestingWithMyAPI(const uint8_t *data, size_t size)
         HNOTI_CALL_RSRVCC_STATUS_REPORT,
         HNOTI_CALL_SUPP_SVC_NOTIFY
     };
-    constexpr size_t NOTIFY_COUNT = sizeof(notifyIds) / sizeof(notifyIds[0]);
-
-    size_t index = fdp.ConsumeIntegralInRange<size_t>(0, NOTIFY_COUNT - 1);
-    HRilNotification notifyId = notifyIds[index];
+    constexpr size_t notifyCount = sizeof(notifyIds) / sizeof(notifyIds[0]);
+    size_t index = fdp.ConsumeIntegralInRange<size_t>(0, notifyCount - 1);
 
     struct ReportInfo report = {};
     report.error = error;
-    report.notifyId = notifyId;
+    report.notifyId = notifyIds[index];
     report.type = HRIL_NOTIFICATION;
-
-    switch (notifyId) {
-        case HNOTI_CALL_STATE_UPDATED: {
-            HRilManager::GetInstance().OnCallReport(slotId, &report, nullptr, 0);
-            break;
-        }
-        case HNOTI_CALL_RINGBACK_VOICE_REPORT: {
-            int32_t ringbackStatus = fdp.ConsumeIntegralInRange<int32_t>(0, 1);
-            HRilManager::GetInstance().OnCallReport(slotId, &report,
-                reinterpret_cast<const uint8_t *>(&ringbackStatus), sizeof(int32_t));
-            break;
-        }
-        case HNOTI_CALL_SRVCC_STATUS_REPORT: {
-            HRilCallSrvccStatus srvccStatus = {};
-            srvccStatus.status = fdp.ConsumeIntegralInRange<int32_t>(1, MAX_SRVCC_STATUS);
-            HRilManager::GetInstance().OnCallReport(slotId, &report,
-                reinterpret_cast<const uint8_t *>(&srvccStatus), sizeof(HRilCallSrvccStatus));
-            break;
-        }
-        case HNOTI_CALL_SS_REPORT: {
-            HRilSsNoticeInfo ssNotice = {};
-            ssNotice.serviceType = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_SS_VALUE);
-            ssNotice.requestType = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_SS_VALUE);
-            ssNotice.serviceClass = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_SS_VALUE);
-            ssNotice.result = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_SS_VALUE);
-            HRilManager::GetInstance().OnCallReport(slotId, &report,
-                reinterpret_cast<const uint8_t *>(&ssNotice), sizeof(HRilSsNoticeInfo));
-            break;
-        }
-        case HNOTI_CALL_RSRVCC_STATUS_REPORT: {
-            int32_t rsrvccStatus = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_SRVCC_STATUS);
-            HRilManager::GetInstance().OnCallReport(slotId, &report,
-                reinterpret_cast<const uint8_t *>(&rsrvccStatus), sizeof(int32_t));
-            break;
-        }
-        case HNOTI_CALL_SUPP_SVC_NOTIFY: {
-            HRilSuppSvcNotification suppSvc = {};
-            suppSvc.notificationType = fdp.ConsumeIntegralInRange<int32_t>(0, 1);
-            suppSvc.code = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_SUPP_SVC_VALUE);
-            suppSvc.index = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_SUPP_SVC_VALUE);
-            suppSvc.type = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_SUPP_SVC_VALUE);
-            suppSvc.number = nullptr;
-            HRilManager::GetInstance().OnCallReport(slotId, &report,
-                reinterpret_cast<const uint8_t *>(&suppSvc), sizeof(HRilSuppSvcNotification));
-            break;
-        }
-        default:
-            break;
-    }
+    DispatchCallNotification(slotId, report, fdp);
 }
 } // namespace
 } // namespace OHOS
