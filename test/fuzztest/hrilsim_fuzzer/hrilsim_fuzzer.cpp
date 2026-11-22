@@ -39,6 +39,47 @@ constexpr int32_t MAX_MODEM_ID = 3;
 constexpr int32_t MAX_PROTOCOL_STATUS = 2;
 constexpr const char *TEST_CMD = "D0";
 
+void FuzzSimRadioProtocol(int32_t slotId, const struct ReportInfo &report, FuzzedDataProvider &fdp)
+{
+    HRilRadioProtocol protocol = {
+        fdp.ConsumeIntegralInRange<int32_t>(0, MAX_SESSION_ID),
+        static_cast<HRilRadioProtocolPhase>(fdp.ConsumeIntegralInRange<int32_t>(0, MAX_PROTOCOL_PHASE)),
+        fdp.ConsumeIntegralInRange<int32_t>(0, MAX_RADIO_TECH),
+        fdp.ConsumeIntegralInRange<int32_t>(0, MAX_MODEM_ID),
+        static_cast<HRilRadioProtocolStatus>(fdp.ConsumeIntegralInRange<int32_t>(0, MAX_PROTOCOL_STATUS))
+    };
+    HRilManager::GetInstance().OnSimReport(slotId, &report,
+        reinterpret_cast<const uint8_t *>(&protocol), sizeof(HRilRadioProtocol));
+}
+
+void DispatchSimNotification(int32_t slotId, const struct ReportInfo &report, FuzzedDataProvider &fdp)
+{
+    switch (report.notifyId) {
+        case HNOTI_SIM_STATUS_CHANGED:
+        case HNOTI_SIM_STK_SESSION_END_NOTIFY:
+        case HNOTI_SIM_REFRESH_NOTIFY:
+            HRilManager::GetInstance().OnSimReport(slotId, &report, nullptr, 0);
+            break;
+        case HNOTI_SIM_STK_ALPHA_NOTIFY:
+        case HNOTI_SIM_STK_EVENT_NOTIFY: {
+            const uint8_t *response = reinterpret_cast<const uint8_t *>(TEST_CMD);
+            HRilManager::GetInstance().OnSimReport(slotId, &report, response, strlen(TEST_CMD));
+            break;
+        }
+        case HNOTI_SIM_STK_CALL_SETUP_NOTIFY: {
+            int32_t timeout = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_CALL_SETUP_TIMEOUT);
+            HRilManager::GetInstance().OnSimReport(slotId, &report,
+                reinterpret_cast<const uint8_t *>(&timeout), sizeof(int32_t));
+            break;
+        }
+        case HNOTI_SIM_RADIO_PROTOCOL_UPDATED:
+            FuzzSimRadioProtocol(slotId, report, fdp);
+            break;
+        default:
+            break;
+    }
+}
+
 void DoSomethingInterestingWithMyAPI(const uint8_t *data, size_t size)
 {
     if (data == nullptr || size == 0) {
@@ -58,50 +99,14 @@ void DoSomethingInterestingWithMyAPI(const uint8_t *data, size_t size)
         HNOTI_SIM_REFRESH_NOTIFY,
         HNOTI_SIM_RADIO_PROTOCOL_UPDATED
     };
-    constexpr size_t NOTIFY_COUNT = sizeof(notifyIds) / sizeof(notifyIds[0]);
-
-    size_t index = fdp.ConsumeIntegralInRange<size_t>(0, NOTIFY_COUNT - 1);
-    HRilNotification notifyId = notifyIds[index];
+    constexpr size_t notifyCount = sizeof(notifyIds) / sizeof(notifyIds[0]);
+    size_t index = fdp.ConsumeIntegralInRange<size_t>(0, notifyCount - 1);
 
     struct ReportInfo report = {};
     report.error = error;
-    report.notifyId = notifyId;
+    report.notifyId = notifyIds[index];
     report.type = HRIL_NOTIFICATION;
-
-    switch (notifyId) {
-        case HNOTI_SIM_STATUS_CHANGED:
-        case HNOTI_SIM_STK_SESSION_END_NOTIFY:
-        case HNOTI_SIM_REFRESH_NOTIFY: {
-            HRilManager::GetInstance().OnSimReport(slotId, &report, nullptr, 0);
-            break;
-        }
-        case HNOTI_SIM_STK_ALPHA_NOTIFY:
-        case HNOTI_SIM_STK_EVENT_NOTIFY: {
-            const uint8_t *response = reinterpret_cast<const uint8_t *>(TEST_CMD);
-            HRilManager::GetInstance().OnSimReport(slotId, &report, response, strlen(TEST_CMD));
-            break;
-        }
-        case HNOTI_SIM_STK_CALL_SETUP_NOTIFY: {
-            int32_t timeout = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_CALL_SETUP_TIMEOUT);
-            HRilManager::GetInstance().OnSimReport(slotId, &report,
-                reinterpret_cast<const uint8_t *>(&timeout), sizeof(int32_t));
-            break;
-        }
-        case HNOTI_SIM_RADIO_PROTOCOL_UPDATED: {
-            HRilRadioProtocol protocol = {
-                fdp.ConsumeIntegralInRange<int32_t>(0, MAX_SESSION_ID),
-                static_cast<HRilRadioProtocolPhase>(fdp.ConsumeIntegralInRange<int32_t>(0, MAX_PROTOCOL_PHASE)),
-                fdp.ConsumeIntegralInRange<int32_t>(0, MAX_RADIO_TECH),
-                fdp.ConsumeIntegralInRange<int32_t>(0, MAX_MODEM_ID),
-                static_cast<HRilRadioProtocolStatus>(fdp.ConsumeIntegralInRange<int32_t>(0, MAX_PROTOCOL_STATUS))
-            };
-            HRilManager::GetInstance().OnSimReport(slotId, &report,
-                reinterpret_cast<const uint8_t *>(&protocol), sizeof(HRilRadioProtocol));
-            break;
-        }
-        default:
-            break;
-    }
+    DispatchSimNotification(slotId, report, fdp);
 }
 } // namespace
 } // namespace OHOS
