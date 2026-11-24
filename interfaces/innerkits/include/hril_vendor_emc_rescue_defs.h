@@ -170,7 +170,7 @@ typedef struct {
     uint32_t isMt;
 
     /** Destination device ID, value range: [0x0-0xFFFFFFFF] */
-    uint32_t remoteId;  
+    uint32_t remoteId;
 } HRilEmcRescueCall;
 
 /**
