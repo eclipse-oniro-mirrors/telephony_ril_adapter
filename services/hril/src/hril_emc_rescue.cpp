@@ -50,22 +50,24 @@ void HRilEmcRescue::AddHandlerToMap()
         size_t responseLen) { return EnableEmcRescueResponse(requestNum, responseInfo, response, responseLen); };
     respMemberFuncMap_[HREQ_EMC_RESCUE_NETWORK_SEARCH_ENABLE] =
         [this](int32_t requestNum, HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo, const void *response,
-        size_t responseLen) { return EnableEmcRescueNetworkSearchResponse(
-            requestNum, responseInfo, response, responseLen); };
+        size_t responseLen) {
+            return EnableEmcRescueNetworkSearchResponse(requestNum, responseInfo, response, responseLen); };
     respMemberFuncMap_[HREQ_EMC_RESCUE_MBER_ROLE_ENABLE] =
         [this](int32_t requestNum, HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo, const void *response,
         size_t responseLen) { return StartEmcRescueServiceResponse(requestNum, responseInfo, response, responseLen); };
     respMemberFuncMap_[HREQ_EMC_RESCUE_CFG_RSRP_RPT] =
         [this](int32_t requestNum, HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo, const void *response,
-        size_t responseLen) { return ConfigEmcRescueRsrpReportResponse(
-            requestNum, responseInfo, response, responseLen); };
+        size_t responseLen) {
+            return ConfigEmcRescueRsrpReportResponse(requestNum, responseInfo, response, responseLen);
+        };
     respMemberFuncMap_[HREQ_EMC_RESCUE_SEND_SMS] =
         [this](int32_t requestNum, HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo, const void *response,
         size_t responseLen) { return SendEmcRescueMessageResponse(requestNum, responseInfo, response, responseLen); };
     respMemberFuncMap_[HREQ_EMC_RESCUE_GET_CURRENT_CALLS] =
         [this](int32_t requestNum, HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo, const void *response,
-        size_t responseLen) { return GetCurrentEmcRescueCallsResponse(
-            requestNum, responseInfo, response, responseLen); };
+        size_t responseLen) {
+            return GetCurrentEmcRescueCallsResponse(requestNum, responseInfo, response, responseLen);
+        };
     respMemberFuncMap_[HREQ_EMC_RESCUE_ANSWER] =
         [this](int32_t requestNum, HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo, const void *response,
         size_t responseLen) { return AnswerEmcRescueCallResponse(requestNum, responseInfo, response, responseLen); };
@@ -82,8 +84,9 @@ void HRilEmcRescue::AddNotificationToMap()
         size_t responseLen) { return EmcRescueNetListNotify(notifyType, error, response, responseLen); };
     notiMemberFuncMap_[HNOTI_EMC_RESCUE_CELL_SCAN_INFO] =
         [this](int32_t notifyType, HRilErrNumber error, const void *response,
-        size_t responseLen) { 
-            return EmcRescueCellularDetectedNotify(notifyType, error, response, responseLen); };
+        size_t responseLen) {
+            return EmcRescueCellularDetectedNotify(notifyType, error, response, responseLen);
+        };
     notiMemberFuncMap_[HNOTI_EMC_RESCUE_MEMBER] =
         [this](int32_t notifyType, HRilErrNumber error, const void *response,
         size_t responseLen) { return EmcRescueNetGroupNotify(notifyType, error, response, responseLen); };
@@ -142,7 +145,8 @@ int32_t HRilEmcRescue::ConfigEmcRescueRsrpReport(int32_t slotId, int32_t serialI
         &HRilEmcRescueReq::CfgEmcRescueRsrpRpt, &cfgInfo);
 }
 
-int32_t HRilEmcRescue::SendEmcRescueMessage(int32_t slotId, int32_t serialId, int32_t remoteId, const std::string &message)
+int32_t HRilEmcRescue::SendEmcRescueMessage(
+    int32_t slotId, int32_t serialId, int32_t remoteId, const std::string &message)
 {
     HRilEmcRescueSmsInfo info = {};
     info.remoteId = static_cast<uint32_t>(remoteId);

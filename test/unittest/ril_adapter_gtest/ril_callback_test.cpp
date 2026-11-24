@@ -595,14 +595,14 @@ int32_t RilCallbackTest::EmcRescueNetListNotify(const HDI::Ril::V1_1::RilRadioRe
     return 0;
 }
 
-int32_t RilCallbackTest::EmcRescueRsrpNotify( const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo,
+int32_t RilCallbackTest::EmcRescueRsrpNotify(const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo,
     int32_t rsrp)
 {
     TELEPHONY_LOGI("EmcRescueRsrpNotify rsrp:%{public}d", rsrp);
     return 0;
 }
 
-int32_t RilCallbackTest::EmcRescueNetStatusNotify( const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo,
+int32_t RilCallbackTest::EmcRescueNetStatusNotify(const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo,
     const HDI::Ril::V1_5::EmcRescueNetStatus &emcRescueNetStatus)
 {
     TELEPHONY_LOGI("EmcRescueNetStatusNotify status:%{public}d", emcRescueNetStatus.status);
@@ -610,7 +610,7 @@ int32_t RilCallbackTest::EmcRescueNetStatusNotify( const HDI::Ril::V1_1::RilRadi
     return 0;
 }
 
-int32_t RilCallbackTest::EmcRescueNetGroupNotify( const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo,
+int32_t RilCallbackTest::EmcRescueNetGroupNotify(const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo,
     const HDI::Ril::V1_5::EmcRescueNetGroup &emcRescueNetGroup)
 {
     TELEPHONY_LOGI("EmcRescueNetGroupNotify remoteId:%{public}d", emcRescueNetGroup.remoteId);
@@ -618,7 +618,7 @@ int32_t RilCallbackTest::EmcRescueNetGroupNotify( const HDI::Ril::V1_1::RilRadio
     return 0;
 }
 
-int32_t RilCallbackTest::NewEmcRescueMessageNotify( const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo,
+int32_t RilCallbackTest::NewEmcRescueMessageNotify(const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo,
     const HDI::Ril::V1_5::EmcRescueMessage &emcRescueMessage)
 {
     TELEPHONY_LOGI("NewEmcRescueMessageNotify remoteId:%{public}d", emcRescueMessage.remoteId);
@@ -626,20 +626,20 @@ int32_t RilCallbackTest::NewEmcRescueMessageNotify( const HDI::Ril::V1_1::RilRad
     return 0;
 }
 
-int32_t RilCallbackTest::EmcRescueStateNotify( const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo,
+int32_t RilCallbackTest::EmcRescueStateNotify(const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo,
     int32_t state)
 {
     TELEPHONY_LOGI("EmcRescueStateNotify state:%{public}d", state);
     return 0;
 }
 
-int32_t RilCallbackTest::EmcRescueCellularDetectedNotify( const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo)
+int32_t RilCallbackTest::EmcRescueCellularDetectedNotify(const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo)
 {
     TELEPHONY_LOGI("EmcRescueCellularDetectedNotify ");
     return 0;
 }
 
-int32_t RilCallbackTest::EmcRescueCallEndNotify( const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo,
+int32_t RilCallbackTest::EmcRescueCallEndNotify(const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo,
     const HDI::Ril::v1_5::EmcRescueCallEndInfo &emcRescueCallEndInfo)
 {
     TELEPHONY_LOGI("EmcRescueCallEndNotify callId:%{public}d", emcRescueCallEndInfo.callId);

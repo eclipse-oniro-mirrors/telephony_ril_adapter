@@ -1149,7 +1149,8 @@ int32_t HRilManager::ConfigEmcRescueRsrpReport(int32_t slotId, int32_t serialId,
         &HRilEmcRescue::ConfigEmcRescueRsrpReport, serialId, enable, chgThresh);
 }
 
-int32_t HRilManager::SendEmcRescueMessage(int32_t slotId, int32_t serialId, int32_t remoteId, const std::string &message)
+int32_t HRilManager::SendEmcRescueMessage(
+    int32_t slotId, int32_t serialId, int32_t remoteId, const std::string &message)
 {
     return TaskSchedule(MODULE_HRIL_EMC_RESCUE, hrilEmcRescue_[slotId],
         &HRilEmcRescue::SendEmcRescueMessage, serialId, remoteId, message);

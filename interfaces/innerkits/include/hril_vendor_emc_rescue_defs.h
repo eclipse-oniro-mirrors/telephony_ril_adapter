@@ -122,7 +122,7 @@ typedef struct {
     /** The reported RSRP change threshold ranges from 0 to 255, with a unit of 1/8 dBm. */
     uint32_t rsrpThreshold;
 
-    /** 
+    /**
      * The minimum reporting interval, ranging from 0 to 20 seconds.
      * 0 means reporting based on the actual measurement period
      * without controlling the interval.
@@ -153,7 +153,7 @@ typedef struct {
      * For member UE, it indicates the communication domain it joins.range: [0-0x7FFF].
      * This value is invalid when there is no service.
      */
-    uint32_t networkId; 
+    uint32_t networkId;
 } HRilEmcRescueSrvStatusIndInfo;
 
 /**
@@ -251,7 +251,7 @@ typedef struct {
 
     /**
      * @brief Member UE signal quality reporting configuration
-     * 
+     *
      * @param requestInfo Request data info, for datails, see {@link
      * ReqDataInfo}
      * @param data HRilEmcRescueCfgRsrpRptInfo, for  datails, see {@link HRilEmcRescueCfgRsrpRptInfo}
@@ -300,7 +300,6 @@ typedef struct {
      * @see ReqDataInfo
      */
     void (*GetCurrentEmcRescueCalls)(const ReqDataInfo *requestInfo);
-
 } HRilEmcRescueReq;
 
 #ifdef __cplusplus

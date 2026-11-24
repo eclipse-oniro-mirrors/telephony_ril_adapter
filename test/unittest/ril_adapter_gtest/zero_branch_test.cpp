@@ -427,7 +427,7 @@ HWTEST_F(BranchTest, Telephony_HrilManager_EmcRescue_003, Function | MediumTest 
         .smsStr = {'t', 'e', 's', 't', '\0'}
     };
     EXPECT_NE(HDF_SUCCESS, emcRescue->NewEmcRescueMessageNotify(0, HRilErrNumber::HRIL_ERR_NULL_POINT,
-        &rescueSms, sizeof(rescueSms)));  
+        &rescueSms, sizeof(rescueSms)));
 
     HRilEmcRescueMberRoleIndInfo info;
     info.isD2d = 1;
