@@ -100,6 +100,9 @@ void HRilManager::ReleaseHRilRequest(int32_t request, ReqDataInfo *requestInfo)
             }
             reqDataSet.erase(it);
         }
+        if (reqDataSet.empty()) {
+            requestList_.erase(iter);
+        }
     }
 }
 
@@ -288,7 +291,7 @@ void HRilManager::ReportResponse(std::vector<std::unique_ptr<T>> &subModules, in
     }
     auto iter = requestEventMap_.find(reqInfo->request);
     if (iter != requestEventMap_.end()) {
-        TELEPHONY_LOGI("requestId:%{public}d, event:%{public}s, slotId:%{public}d",
+        TELEPHONY_LOGD("requestId:%{public}d, event:%{public}s, slotId:%{public}d",
             reqInfo->request, iter->second.c_str(), slotId);
     } else {
         TELEPHONY_LOGD("requestId:%{public}d", reqInfo->request);
@@ -313,14 +316,14 @@ void HRilManager::ReportNotification(std::vector<std::unique_ptr<T>> &subModules
     int32_t notifyType = HDI::Ril::V1_1::RIL_RESPONSE_NOTICE;
     auto iter = notificationMap_.find(reportInfo->notifyId);
     auto event = notificationEventMap_.find(reportInfo->notifyId);
-    if (iter != notificationMap_.end()) {
+    if (iter != notificationMap_.end() && event != notificationEventMap_.end()) {
         if (reportInfo->notifyId == HNOTI_NETWORK_CS_REG_STATUS_UPDATED ||
             reportInfo->notifyId == HNOTI_NETWORK_SIGNAL_STRENGTH_UPDATED ||
             reportInfo->notifyId == HNOTI_CALL_EMERGENCY_NUMBER_REPORT ||
             reportInfo->notifyId == HNOTI_MODEM_DSDS_MODE_UPDATED) {
             TELEPHONY_LOGD("notifyId:%{public}d, event:%{public}s", reportInfo->notifyId, event->second.c_str());
         } else {
-            TELEPHONY_LOGI("notifyId:%{public}d, event:%{public}s", reportInfo->notifyId, event->second.c_str());
+            TELEPHONY_LOGD("notifyId:%{public}d, event:%{public}s", reportInfo->notifyId, event->second.c_str());
         }
         if (NEED_LOCK == iter->second) {
             ApplyRunningLock();
@@ -1123,18 +1126,22 @@ int32_t GetSimSlotCount()
     char virtualModemSwitch[HRIL_SYSPARA_SIZE] = {0};
     GetParameter(HRIL_VIRTUAL_MODEM_SWITCH, HRIL_VIRTUAL_MODEM_DEFAULT_SWITCH, virtualModemSwitch,
         HRIL_SYSPARA_SIZE);
-    if (strcmp(virtualModemSwitch, "true") == 0 && simSlotCountNumber == 0) {
-        TELEPHONY_LOGI("virtualModemSwitch on. set simSlotCountNumber 1");
-        simSlotCountNumber = 1;
+    char productDeviceType[HRIL_SYSPARA_SIZE] = {0};
+    GetParameter(HRIL_PRODUCT_DEVICE_TYPE, "", productDeviceType, HRIL_SYSPARA_SIZE);
+
+    if ((strcmp(productDeviceType, "2in1") == 0 || strcmp(productDeviceType, "tablet") == 0) &&
+        strcmp(virtualModemSwitch, "true") == 0 && simSlotCountNumber < DC_MAX_SLOT_COUNT) {
+        TELEPHONY_LOGI("virtualModemSwitch on, deviceType:%{public}s. set simSlotCountNumber=%{public}d",
+            productDeviceType, DC_MAX_SLOT_COUNT);
+        simSlotCountNumber = DC_MAX_SLOT_COUNT;
     }
-    char vSimModemCount[HRIL_SYSPARA_SIZE] = { 0 };
-    GetParameter(HRIL_VSIM_MODEM_COUNT_STR, HRIL_DEFAULT_VSIM_MODEM_COUNT, vSimModemCount, HRIL_SYSPARA_SIZE);
-    int32_t vSimModemCountNumber = std::atoi(vSimModemCount);
-	// two modem device also has 3 slot (2sim + 1vsim)
-    if (simSlotCountNumber == DUAL_SLOT_COUNT &&
-        (vSimModemCountNumber == MAX_SLOT_COUNT || vSimModemCountNumber == DUAL_SLOT_COUNT)) {
-        simSlotCountNumber = MAX_SLOT_COUNT;
+
+    char multiDeviceEnable[HRIL_SYSPARA_SIZE] = {0};
+    GetParameter(DISTRIBUTE_MODEM_MULTIDEVICE_ENABLE, "false", multiDeviceEnable, HRIL_SYSPARA_SIZE);
+    if (strcmp(multiDeviceEnable, "true") == 0) {
+        simSlotCountNumber = DC_MD_MAX_SLOT_COUNT;
     }
+
     TELEPHONY_LOGI("GetSimSlotCount, %{public}d", simSlotCountNumber);
     return simSlotCountNumber;
 }

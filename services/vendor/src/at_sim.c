@@ -21,6 +21,38 @@
 #include "vendor_adapter.h"
 #include "vendor_report.h"
 
+typedef enum {
+    FCP_FILE_DES_T = 0x82,
+    FCP_FILE_ID_T = 0x83,
+} UsimFcpTag;
+
+typedef struct {
+    uint8_t fd;
+    uint8_t dataCoding;
+    uint16_t recLen;
+    uint8_t numRec;
+    uint16_t dataSize;
+} UsimFileDescriptor;
+
+typedef struct {
+    uint16_t fileId;
+} UsimFileIdentifier;
+
+static uint8_t *ConvertByteArrayToHexString(const uint8_t *byteArray, int byteArrayLen);
+static void ConvertHexStringToByteArray(const uint8_t *originHexString, int responseLen, uint8_t *byteArray,
+    int fcpLen);
+static void ConvertUsimFcpToSimRsp(uint8_t **simResponse);
+static void CreateSimRspByte(uint8_t simRspByte[], int responseLen, UsimFileIdentifier *fId,
+    UsimFileDescriptor *fDescriptor);
+static uint8_t FcpFileDescriptorQuery(uint8_t *fcpByte, uint16_t fcpLen, UsimFileDescriptor *filledStructPtr);
+static uint8_t FcpFileIdentifierQuery(uint8_t *fcpByte, uint16_t fcpLen, UsimFileIdentifier *filledStructPtr);
+static uint8_t FcpTlvSearchTag(uint8_t *dataPtr, uint16_t len, UsimFcpTag tag, uint8_t **outPtr);
+static uint8_t IsCyclicFile(uint8_t fd);
+static uint8_t IsDedicatedFile(uint8_t fd);
+static uint8_t IsLinearFixedFile(uint8_t fd);
+static uint8_t IsTransparentFile(uint8_t fd);
+static uint8_t ToByte(char c);
+
 static const int32_t ERR = -1;
 
 static int32_t GetSimType(void)
@@ -168,6 +200,38 @@ static int32_t ParseUnlockSimLockResult(char *pLine, HRilLockStatus *lockStatus)
     return 0;
 }
 
+static void ReportInvalidParam(const ReqDataInfo *requestInfo, ResponseInfo *pResponse, int32_t errType)
+{
+    struct ReportInfo reportInfo = CreateReportInfo(requestInfo, errType, HRIL_RESPONSE, 0);
+    OnSimReport(GetSlotId(requestInfo), reportInfo, NULL, 0);
+    FreeResponseInfo(pResponse);
+}
+
+static void ClearCmdBuf(char *cmd, size_t cmdLen)
+{
+    if (cmd != NULL) {
+        (void)memset_s(cmd, cmdLen, 0x00, cmdLen);
+    }
+}
+
+static void ReportGenericFailure(const ReqDataInfo *requestInfo, ResponseInfo *pResponse,
+    HRilLockStatus *lockStatus)
+{
+    lockStatus->result = HRIL_UNLOCK_OTHER_ERR;
+    lockStatus->remain = -1;
+    struct ReportInfo reportInfo = CreateReportInfo(requestInfo, HRIL_ERR_GENERIC_FAILURE, HRIL_RESPONSE, 0);
+    OnSimReport(GetSlotId(requestInfo), reportInfo, (const uint8_t *)lockStatus, sizeof(HRilLockStatus));
+    FreeResponseInfo(pResponse);
+}
+
+static void ReportErrSuccess(const ReqDataInfo *requestInfo, ResponseInfo *pResponse,
+    HRilLockStatus *lockStatus)
+{
+    struct ReportInfo reportInfo = CreateReportInfo(requestInfo, HRIL_ERR_SUCCESS, HRIL_RESPONSE, 0);
+    OnSimReport(GetSlotId(requestInfo), reportInfo, (const uint8_t *)lockStatus, sizeof(HRilLockStatus));
+    FreeResponseInfo(pResponse);
+}
+
 void ReqGetSimStatus(const ReqDataInfo *requestInfo)
 {
     char *pLine = NULL;
@@ -216,11 +280,13 @@ static int32_t ReqGetSimIOFDNWrite(HRilSimIO *pSim, ResponseInfo **ppResponse, s
     char cmd[MAX_CMD_LENGTH] = {0};
     int32_t tmp = GenerateCommand(cmd, MAX_CMD_LENGTH, "AT+CLCK=\"%s\",%d,\"%s\"", "FD", 1, pSim->pin2);
     if (tmp < 0) {
+        ClearCmdBuf(cmd, MAX_CMD_LENGTH);
         TELEPHONY_LOGE("GenerateCommand failed");
         return VENDOR_FAIL;
     }
     int32_t ret = SendCommandLock(cmd, "+CLCK", 0, ppResponse);
     if (ret != 0 || (ppResponse != NULL && (*ppResponse != NULL) && !(*ppResponse)->success)) {
+        ClearCmdBuf(cmd, MAX_CMD_LENGTH);
         TELEPHONY_LOGE("AT+CLCK failed");
         return HRIL_ERR_CMD_SEND_FAILURE;
     }
@@ -236,9 +302,11 @@ static int32_t ReqGetSimIOFDNWrite(HRilSimIO *pSim, ResponseInfo **ppResponse, s
     }
     tmp = GenerateCommand(cmd, MAX_CMD_LENGTH, "AT+CLCK=\"%s\",%d,\"%s\"", "FD", 0, pSim->pin2);
     if (tmp < 0) {
+        ClearCmdBuf(cmd, MAX_CMD_LENGTH);
         return VENDOR_FAIL;
     }
     ret = SendCommandLock(cmd, "+CLCK", 0, ppResponse);
+    ClearCmdBuf(cmd, MAX_CMD_LENGTH);
     if (ret != 0 || (ppResponse != NULL && (*ppResponse != NULL) && !(*ppResponse)->success)) {
         TELEPHONY_LOGE("AT+CLCK failed");
         return HRIL_ERR_CMD_SEND_FAILURE;
@@ -264,10 +332,12 @@ static int32_t ReqGetSimIOFDN(HRilSimIO *pSim, ResponseInfo **ppResponse, size_t
     char cmd[MAX_CMD_LENGTH] = {0};
     int32_t tmp = GenerateCommand(cmd, MAX_CMD_LENGTH, "AT+CLCK=\"%s\",%d,\"%s\"", "FD", clckRes, pSim->pin2);
     if (tmp < 0) {
+        ClearCmdBuf(cmd, MAX_CMD_LENGTH);
         TELEPHONY_LOGE("GenerateCommand failed");
         return VENDOR_FAIL;
     }
     ret = SendCommandLock(cmd, "+CLCK", 0, ppResponse);
+    ClearCmdBuf(cmd, MAX_CMD_LENGTH);
     if (ret != 0 || (ppResponse != NULL && !(*ppResponse)->success)) {
         TELEPHONY_LOGE("AT+CLCK failed");
         return HRIL_ERR_CMD_SEND_FAILURE;
@@ -316,9 +386,7 @@ void ReqGetSimIO(const ReqDataInfo *requestInfo, const HRilSimIO *data, size_t d
     HRilSimIOResponse simResponse = {0};
     HRilSimIO *pSim = (HRilSimIO *)data;
     if (pSim == NULL) {
-        struct ReportInfo reportInfo = CreateReportInfo(requestInfo, HRIL_ERR_INVALID_RESPONSE, HRIL_RESPONSE, 0);
-        OnSimReport(GetSlotId(requestInfo), reportInfo, NULL, 0);
-        FreeResponseInfo(pResponse);
+        ReportInvalidParam(requestInfo, pResponse, HRIL_ERR_INVALID_RESPONSE);
         return;
     }
     if (pSim->pin2 != NULL && strcmp(pSim->pin2, "") != 0 && pSim->fileid == FILEID) {
@@ -350,7 +418,7 @@ void ReqGetSimIO(const ReqDataInfo *requestInfo, const HRilSimIO *data, size_t d
         HandlerSimIOResult(pResponse, NULL, requestInfo, pLine, &ret);
         return;
     }
-    if (GetSimType() == HRIL_SIM_TYPE_USIM && pSim->command == CMD_GET_RESPONSE) {
+    if (GetSimType() == HRIL_SIM_TYPE_USIM && pSim->command == CMD_GET_RESPONSE && simResponse.response != NULL) {
         ConvertUsimFcpToSimRsp((unsigned char **)&(simResponse.response));
     }
     struct ReportInfo reportInfo = CreateReportInfo(requestInfo, ret, HRIL_RESPONSE, 0);
@@ -475,15 +543,14 @@ void ReqSetSimLock(const ReqDataInfo *requestInfo, const HRilSimClock *data, siz
     HRilSimClock *pSimClck = (HRilSimClock *)data;
     ResponseInfo *pResponse = NULL;
     if (pSimClck == NULL) {
-        struct ReportInfo reportInfo = CreateReportInfo(requestInfo, HRIL_ERR_INVALID_RESPONSE, HRIL_RESPONSE, 0);
-        OnSimReport(GetSlotId(requestInfo), reportInfo, NULL, 0);
-        FreeResponseInfo(pResponse);
+        ReportInvalidParam(requestInfo, pResponse, HRIL_ERR_INVALID_RESPONSE);
         return;
     }
     int32_t result = GenerateCommand(
         cmd, MAX_CMD_LENGTH, "AT+CLCK=\"%s\",%d,\"%s\"", pSimClck->fac, pSimClck->mode, pSimClck->passwd);
     TELEPHONY_LOGI("GenerateCommand result is %{public}d", result);
     ret = SendCommandLock(cmd, "+CLCK", 0, &pResponse);
+    ClearCmdBuf(cmd, MAX_CMD_LENGTH);
     HRilLockStatus lockStatus = { HRIL_UNLOCK_OTHER_ERR, -1 };
     if (ret != 0 || (pResponse != NULL && !pResponse->success)) {
         TELEPHONY_LOGE("AT+CLCK send failed dataLen:%{public}zu", dataLen);
@@ -525,17 +592,16 @@ void ReqChangeSimPassword(const ReqDataInfo *requestInfo, const HRilSimPassword 
     int32_t ret;
     ResponseInfo *pResponse = NULL;
     pSimPassword = (HRilSimPassword *)data;
+    HRilLockStatus lockStatus = { HRIL_UNLOCK_OTHER_ERR, -1 };
     if (pSimPassword == NULL) {
-        struct ReportInfo reportInfo = CreateReportInfo(requestInfo, HRIL_ERR_INVALID_RESPONSE, HRIL_RESPONSE, 0);
-        OnSimReport(GetSlotId(requestInfo), reportInfo, NULL, 0);
-        FreeResponseInfo(pResponse);
+        ReportGenericFailure(requestInfo, pResponse, &lockStatus);
         return;
     }
     int32_t result = GenerateCommand(cmd, MAX_CMD_LENGTH, "AT+CPWD=\"%s\",\"%s\",\"%s\"", pSimPassword->fac,
         pSimPassword->oldPassword, pSimPassword->newPassword);
     TELEPHONY_LOGI("GenerateCommand result is %{public}d", result);
     ret = SendCommandLock(cmd, "+CPWD", 0, &pResponse);
-    HRilLockStatus lockStatus = { HRIL_UNLOCK_OTHER_ERR, -1 };
+    ClearCmdBuf(cmd, MAX_CMD_LENGTH);
     if (ret != 0 || (pResponse != NULL && !pResponse->success)) {
         TELEPHONY_LOGE("AT+CPWD send failed dataLen:%{public}zu", dataLen);
         if (pResponse && pResponse->result) {
@@ -575,21 +641,25 @@ void ReqUnlockPin(const ReqDataInfo *requestInfo, const char *pin)
     int32_t ret;
     ResponseInfo *pResponse = NULL;
 
+    HRilLockStatus lockStatus = {0};
+    if (pin == NULL) {
+        ReportGenericFailure(requestInfo, pResponse, &lockStatus);
+        return;
+    }
     int32_t result = GenerateCommand(cmd, MAX_CMD_LENGTH, "AT+CPIN=\"%s\"", pin);
     if (result <= 0) {
         TELEPHONY_LOGE("GenerateCommand is failed");
+        ReportGenericFailure(requestInfo, pResponse, &lockStatus);
+        return;
     }
     ret = SendCommandLock(cmd, "+CPIN", 0, &pResponse);
-    HRilLockStatus lockStatus = {0};
+    ClearCmdBuf(cmd, MAX_CMD_LENGTH);
     if (ret != 0 || (pResponse != NULL && !pResponse->success)) {
         TELEPHONY_LOGE("AT+CPIN send failed");
         if (pResponse && pResponse->result) {
             pLine = pResponse->result;
-            TELEPHONY_LOGD("AT+CPIN send failed pLine1:%{public}s", pLine);
             SkipATPrefix(&pLine);
-            TELEPHONY_LOGD("AT+CPIN send failed pLine2:%{public}s", pLine);
             NextInt(&pLine, &ret);
-            TELEPHONY_LOGD("AT+CPIN send failed ret:%{public}d", ret);
             if (ret == AT_RESPONSE_INCORRECT_PASSWORD) {
                 HRilPinInputTimes pinInputTimes = {0};
                 ReqGetSimPinInputTimesRemain(requestInfo, &pinInputTimes);
@@ -600,17 +670,10 @@ void ReqUnlockPin(const ReqDataInfo *requestInfo, const char *pin)
                 lockStatus.remain = -1;
                 TELEPHONY_LOGE("AT+CPWD send failed");
             }
-            struct ReportInfo reportInfo = CreateReportInfo(requestInfo, HRIL_ERR_SUCCESS, HRIL_RESPONSE, 0);
-            OnSimReport(GetSlotId(requestInfo), reportInfo, (const uint8_t *)&lockStatus, sizeof(lockStatus));
-            FreeResponseInfo(pResponse);
+            ReportErrSuccess(requestInfo, pResponse, &lockStatus);
             return;
         } else {
-            ret = HRIL_ERR_GENERIC_FAILURE;
-            lockStatus.result = HRIL_UNLOCK_OTHER_ERR;
-            lockStatus.remain = -1;
-            struct ReportInfo reportInfo = CreateReportInfo(requestInfo, ret, HRIL_RESPONSE, 0);
-            OnSimReport(GetSlotId(requestInfo), reportInfo, (const uint8_t *)&lockStatus, sizeof(lockStatus));
-            FreeResponseInfo(pResponse);
+            ReportErrSuccess(requestInfo, pResponse, &lockStatus);
             return;
         }
     }
@@ -628,22 +691,26 @@ void ReqUnlockPuk(const ReqDataInfo *requestInfo, const char *puk, const char *p
     char *pLine = NULL;
     int32_t ret;
     ResponseInfo *pResponse = NULL;
+    HRilLockStatus lockStatus = {0};
+    if (puk == NULL || pin == NULL) {
+        ReportGenericFailure(requestInfo, pResponse, &lockStatus);
+        return;
+    }
 
     int32_t result = GenerateCommand(cmd, MAX_CMD_LENGTH, "AT+CPIN=\"%s\",\"%s\"", puk, pin);
     if (result <= 0) {
         TELEPHONY_LOGE("GenerateCommand is failed");
+        ReportGenericFailure(requestInfo, pResponse, &lockStatus);
+        return;
     }
     ret = SendCommandLock(cmd, "+CPIN", 0, &pResponse);
-    HRilLockStatus lockStatus = {0};
+    ClearCmdBuf(cmd, MAX_CMD_LENGTH);
     if (ret != 0 || (pResponse != NULL && !pResponse->success)) {
         TELEPHONY_LOGE("AT+CPIN send failed");
         if (pResponse && pResponse->result) {
             pLine = pResponse->result;
-            TELEPHONY_LOGD("AT+CPIN send failed pLine1:%{public}s", pLine);
             SkipATPrefix(&pLine);
-            TELEPHONY_LOGD("AT+CPIN send failed pLine2:%{public}s", pLine);
             NextInt(&pLine, &ret);
-            TELEPHONY_LOGD("AT+CPIN send failed ret:%{public}d", ret);
             if (ret == AT_RESPONSE_INCORRECT_PASSWORD) {
                 HRilPinInputTimes pinInputTimes = {0};
                 ReqGetSimPinInputTimesRemain(requestInfo, &pinInputTimes);
@@ -659,12 +726,7 @@ void ReqUnlockPuk(const ReqDataInfo *requestInfo, const char *puk, const char *p
             FreeResponseInfo(pResponse);
             return;
         } else {
-            ret = HRIL_ERR_GENERIC_FAILURE;
-            lockStatus.result = HRIL_UNLOCK_OTHER_ERR;
-            lockStatus.remain = -1;
-            struct ReportInfo reportInfo = CreateReportInfo(requestInfo, ret, HRIL_RESPONSE, 0);
-            OnSimReport(GetSlotId(requestInfo), reportInfo, (const uint8_t *)&lockStatus, sizeof(lockStatus));
-            FreeResponseInfo(pResponse);
+            ReportGenericFailure(requestInfo, pResponse, &lockStatus);
             return;
         }
     }
@@ -774,21 +836,25 @@ void ReqUnlockPin2(const ReqDataInfo *requestInfo, const char *pin2)
     int32_t ret;
     ResponseInfo *pResponse = NULL;
 
+    HRilLockStatus lockStatus = {0};
+    if (pin2 == NULL) {
+        ReportGenericFailure(requestInfo, pResponse, &lockStatus);
+        return;
+    }
     int32_t result = GenerateCommand(cmd, MAX_CMD_LENGTH, "AT^CPIN2=\"%s\"", pin2);
     if (result <= 0) {
         TELEPHONY_LOGE("GenerateCommand is failed");
+        ReportGenericFailure(requestInfo, pResponse, &lockStatus);
+        return;
     }
     ret = SendCommandLock(cmd, "^CPIN2", 0, &pResponse);
-    HRilLockStatus lockStatus = {0};
+    ClearCmdBuf(cmd, MAX_CMD_LENGTH);
     if (ret != 0 || (pResponse != NULL && !pResponse->success)) {
         TELEPHONY_LOGE("AT^CPIN2 send failed");
         if (pResponse && pResponse->result) {
             pLine = pResponse->result;
-            TELEPHONY_LOGD("AT^CPIN2 send failed pLine1:%{public}s", pLine);
             SkipATPrefix(&pLine);
-            TELEPHONY_LOGD("AT^CPIN2 send failed pLine2:%{public}s", pLine);
             NextInt(&pLine, &ret);
-            TELEPHONY_LOGD("AT^CPIN2 send failed ret:%{public}d", ret);
             if (ret == AT_RESPONSE_INCORRECT_PASSWORD) {
                 HRilPinInputTimes pinInputTimes = {0};
                 ReqGetSimPinInputTimesRemain(requestInfo, &pinInputTimes);
@@ -804,12 +870,7 @@ void ReqUnlockPin2(const ReqDataInfo *requestInfo, const char *pin2)
             FreeResponseInfo(pResponse);
             return;
         } else {
-            ret = HRIL_ERR_GENERIC_FAILURE;
-            lockStatus.result = HRIL_UNLOCK_OTHER_ERR;
-            lockStatus.remain = -1;
-            struct ReportInfo reportInfo = CreateReportInfo(requestInfo, ret, HRIL_RESPONSE, 0);
-            OnSimReport(GetSlotId(requestInfo), reportInfo, (const uint8_t *)&lockStatus, sizeof(lockStatus));
-            FreeResponseInfo(pResponse);
+            ReportGenericFailure(requestInfo, pResponse, &lockStatus);
             return;
         }
     }
@@ -827,22 +888,26 @@ void ReqUnlockPuk2(const ReqDataInfo *requestInfo, const char *puk2, const char 
     char *pLine = NULL;
     int32_t ret;
     ResponseInfo *pResponse = NULL;
+    HRilLockStatus lockStatus = {0};
+    if (puk2 == NULL || pin2 == NULL) {
+        ReportGenericFailure(requestInfo, pResponse, &lockStatus);
+        return;
+    }
 
     int32_t result = GenerateCommand(cmd, MAX_CMD_LENGTH, "AT^CPIN2=\"%s\",\"%s\"", puk2, pin2);
     if (result <= 0) {
         TELEPHONY_LOGE("GenerateCommand is failed");
+        ReportGenericFailure(requestInfo, pResponse, &lockStatus);
+        return;
     }
     ret = SendCommandLock(cmd, "^CPIN2", 0, &pResponse);
-    HRilLockStatus lockStatus = {0};
+    ClearCmdBuf(cmd, MAX_CMD_LENGTH);
     if (ret != 0 || (pResponse != NULL && !pResponse->success)) {
         TELEPHONY_LOGE("AT^CPIN2 send failed");
         if (pResponse && pResponse->result) {
             pLine = pResponse->result;
-            TELEPHONY_LOGD("AT^CPIN2 send failed pLine1:%{public}s", pLine);
             SkipATPrefix(&pLine);
-            TELEPHONY_LOGD("AT^CPIN2 send failed pLine2:%{public}s", pLine);
             NextInt(&pLine, &ret);
-            TELEPHONY_LOGD("AT^CPIN2 send failed ret:%{public}d", ret);
             if (ret == AT_RESPONSE_INCORRECT_PASSWORD) {
                 HRilPinInputTimes pinInputTimes = {0};
                 ReqGetSimPinInputTimesRemain(requestInfo, &pinInputTimes);
@@ -858,12 +923,7 @@ void ReqUnlockPuk2(const ReqDataInfo *requestInfo, const char *puk2, const char 
             FreeResponseInfo(pResponse);
             return;
         } else {
-            ret = HRIL_ERR_GENERIC_FAILURE;
-            lockStatus.result = HRIL_UNLOCK_OTHER_ERR;
-            lockStatus.remain = -1;
-            struct ReportInfo reportInfo = CreateReportInfo(requestInfo, ret, HRIL_RESPONSE, 0);
-            OnSimReport(GetSlotId(requestInfo), reportInfo, (const uint8_t *)&lockStatus, sizeof(lockStatus));
-            FreeResponseInfo(pResponse);
+            ReportGenericFailure(requestInfo, pResponse, &lockStatus);
             return;
         }
     }
@@ -1204,14 +1264,21 @@ void ReqUnlockSimLock(const ReqDataInfo *requestInfo, int32_t lockType, const ch
 {
     char cmd[MAX_CMD_LENGTH] = {0};
     char *pLine = NULL;
-    int32_t ret;
     ResponseInfo *pResponse = NULL;
 
+    HRilLockStatus lockStatus = {0};
+    if (password == NULL) {
+        ReportGenericFailure(requestInfo, pResponse, &lockStatus);
+        return;
+    }
     int32_t result = GenerateCommand(cmd, MAX_CMD_LENGTH, "AT^UNLOCKSIMLOCK=\"%d\",%s", lockType, password);
     if (result <= 0) {
         TELEPHONY_LOGE("GenerateCommand is failed");
+        ReportGenericFailure(requestInfo, pResponse, &lockStatus);
+        return;
     }
-    ret = SendCommandLock(cmd, "^UNLOCKSIMLOCK", 0, &pResponse);
+    int32_t ret = SendCommandLock(cmd, "^UNLOCKSIMLOCK", 0, &pResponse);
+    ClearCmdBuf(cmd, MAX_CMD_LENGTH);
     if (ret != 0 || (pResponse != NULL && !pResponse->success)) {
         TELEPHONY_LOGE("AT^UNLOCKSIMLOCK send failed");
         if (pResponse && pResponse->result) {
@@ -1221,15 +1288,12 @@ void ReqUnlockSimLock(const ReqDataInfo *requestInfo, int32_t lockType, const ch
         } else {
             ret = HRIL_ERR_GENERIC_FAILURE;
         }
-        struct ReportInfo reportInfo = CreateReportInfo(requestInfo, ret, HRIL_RESPONSE, 0);
-        OnSimReport(GetSlotId(requestInfo), reportInfo, NULL, 0);
-        FreeResponseInfo(pResponse);
+        ReportInvalidParam(requestInfo, pResponse, ret);
         return;
     }
     if (pResponse && pResponse->head) {
         pLine = pResponse->head->data;
     }
-    HRilLockStatus lockStatus = {0};
     ret = ParseUnlockSimLockResult(pLine, &lockStatus);
     if (ret != 0) {
         if (pResponse && pResponse->result) {
@@ -1239,9 +1303,7 @@ void ReqUnlockSimLock(const ReqDataInfo *requestInfo, int32_t lockType, const ch
         } else {
             ret = HRIL_ERR_GENERIC_FAILURE;
         }
-        struct ReportInfo reportInfo = CreateReportInfo(requestInfo, ret, HRIL_RESPONSE, 0);
-        OnSimReport(GetSlotId(requestInfo), reportInfo, NULL, 0);
-        FreeResponseInfo(pResponse);
+        ReportErrSuccess(requestInfo, pResponse, &lockStatus);
         return;
     }
     struct ReportInfo reportInfo = CreateReportInfo(requestInfo, HRIL_ERR_SUCCESS, HRIL_RESPONSE, 0);
@@ -1255,9 +1317,12 @@ void ReqSendSimMatchedOperatorInfo(const ReqDataInfo *requestInfo, HRilNcfgOpera
     OnSimReport(GetSlotId(requestInfo), reportInfo, NULL, 0);
 }
 
-void ConvertUsimFcpToSimRsp(uint8_t **simResponse)
+static void ConvertUsimFcpToSimRsp(uint8_t **simResponse)
 {
     uint16_t fcpLen = strlen((char *)*simResponse) / HALF_LEN;
+    if (fcpLen > GET_RESPONSE_EF_SIZE_BYTES) {
+        return;
+    }
     uint8_t *fcpByte = malloc(fcpLen);
     UsimFileDescriptor fDescriptor = { 0 };
     UsimFileIdentifier fId = { 0 };
@@ -1294,7 +1359,8 @@ void ConvertUsimFcpToSimRsp(uint8_t **simResponse)
     free(fcpByte);
 }
 
-void CreateSimRspByte(uint8_t simRspByte[], int responseLen, UsimFileIdentifier *fId, UsimFileDescriptor *fDescriptor)
+static void CreateSimRspByte(uint8_t simRspByte[], int responseLen, UsimFileIdentifier *fId,
+    UsimFileDescriptor *fDescriptor)
 {
     if (responseLen < RESPONSE_DATA_RECORD_LENGTH + 1) {
         TELEPHONY_LOGE("simRspByte size error");
@@ -1328,45 +1394,63 @@ void CreateSimRspByte(uint8_t simRspByte[], int responseLen, UsimFileIdentifier 
     }
 }
 
-uint8_t FcpTlvSearchTag(uint8_t *dataPtr, uint16_t len, UsimFcpTag tag, uint8_t **outPtr)
+static uint8_t FcpTlvSearchTag(uint8_t *dataPtr, uint16_t len, UsimFcpTag tag, uint8_t **outPtr)
 {
-    uint8_t tagLen = 0;
-    uint16_t lenVar = len;
-    for (*outPtr = dataPtr; lenVar > 0; *outPtr += tagLen) {
-        tagLen = (*(*outPtr + 1) + HALF_LEN);
-        if (**outPtr == (uint8_t)tag) {
-            *outPtr += HALF_LEN;
-            return *(*outPtr - 1);
-        }
-        lenVar -= tagLen;
+    if (outPtr == NULL) {
+        return 0;
     }
     *outPtr = NULL;
-    return FALSE;
+    if (dataPtr == NULL || len > GET_RESPONSE_EF_SIZE_BYTES) {
+        return 0;
+    }
+    uint16_t offset = 0;
+    while (len - offset >= HALF_LEN) {
+        uint8_t curTag = dataPtr[offset];
+        uint16_t valueLen = dataPtr[offset + 1];
+        uint16_t tagLen = valueLen + HALF_LEN;
+        if (tagLen > len - offset) {
+            break;
+        }
+        if (curTag == (uint8_t)tag) {
+            if (valueLen == 0) {
+                offset += tagLen;
+                continue;
+            }
+            *outPtr = &dataPtr[offset] + HALF_LEN;
+            return (uint8_t)valueLen;
+        }
+        offset += tagLen;
+    }
+    return 0;
 }
 
-uint8_t FcpFileDescriptorQuery(uint8_t *fcpByte, uint16_t fcpLen, UsimFileDescriptor *filledStructPtr)
+static uint8_t FcpFileDescriptorQuery(uint8_t *fcpByte, uint16_t fcpLen, UsimFileDescriptor *filledStructPtr)
 {
+    UsimFileDescriptor *queryPtr = filledStructPtr;
+    if (queryPtr == NULL) {
+        return FALSE;
+    }
     if (fcpByte == NULL || fcpLen < HALF_LEN + 1) {
         TELEPHONY_LOGE("fcpByte size error");
         return FALSE;
     }
-    uint8_t valueLen = fcpByte[1];
-    uint8_t *dataPtr = &fcpByte[HALF_LEN];
     if (fcpByte[0] != FCP_TEMP_T) {
         TELEPHONY_LOGE("fcpByte data error");
         return FALSE;
     }
-    uint8_t resultLen = 0;
+    uint8_t valueLen = fcpByte[1];
+    if (valueLen + 2 > fcpLen) {  // 2: tag + len
+        return FALSE;
+    }
+    
     uint8_t *outPtr = NULL;
-    UsimFileDescriptor *queryPtr = filledStructPtr;
-    resultLen = FcpTlvSearchTag(dataPtr, valueLen, FCP_FILE_DES_T, &outPtr);
+    uint8_t *dataPtr = &fcpByte[HALF_LEN];
+    uint8_t resultLen = FcpTlvSearchTag(dataPtr, valueLen, FCP_FILE_DES_T, &outPtr);
     if (!((outPtr != NULL) && ((resultLen == HALF_LEN) || (resultLen == FIVE_LEN)))) {
         TELEPHONY_LOGE("resultLen value error");
         return FALSE;
     }
-    if (queryPtr == NULL) {
-        return FALSE;
-    }
+
     queryPtr->fd = outPtr[0];
     queryPtr->dataCoding = outPtr[1];
     if (resultLen == FIVE_LEN) {
@@ -1379,25 +1463,28 @@ uint8_t FcpFileDescriptorQuery(uint8_t *fcpByte, uint16_t fcpLen, UsimFileDescri
     return TRUE;
 }
 
-uint8_t FcpFileIdentifierQuery(uint8_t *fcpByte, uint16_t fcpLen, UsimFileIdentifier *filledStructPtr)
+static uint8_t FcpFileIdentifierQuery(uint8_t *fcpByte, uint16_t fcpLen, UsimFileIdentifier *filledStructPtr)
 {
-    if (fcpByte == NULL || fcpLen < HALF_LEN + 1) {
+    if (fcpByte == NULL || fcpLen < 3) {  // 3: tag(1) + len(1) + vulue(1)
         TELEPHONY_LOGE("fcpByte size error");
         return FALSE;
     }
-    uint8_t valueLen = fcpByte[1];
-    uint8_t *dataPtr = &fcpByte[HALF_LEN];
     if (fcpByte[0] != FCP_TEMP_T) {
         TELEPHONY_LOGE("fcpByte data error");
         return FALSE;
     }
-    uint8_t resultLen = 0;
-    uint8_t *outPtr = NULL;
+    uint8_t valueLen = fcpByte[1];
+    if (valueLen + 2 > fcpLen) {  // 2: tag + len
+        return FALSE;
+    }
     UsimFileIdentifier *queryPtr = (UsimFileIdentifier *)filledStructPtr;
     if (queryPtr == NULL) {
         return FALSE;
     }
-    resultLen = FcpTlvSearchTag(dataPtr, valueLen, FCP_FILE_ID_T, &outPtr);
+
+    uint8_t *outPtr = NULL;
+    uint8_t *dataPtr = &fcpByte[HALF_LEN];
+    uint8_t resultLen = FcpTlvSearchTag(dataPtr, valueLen, FCP_FILE_ID_T, &outPtr);
     if (outPtr == NULL) {
         queryPtr->fileId = 0;
         return FALSE;
@@ -1410,27 +1497,28 @@ uint8_t FcpFileIdentifierQuery(uint8_t *fcpByte, uint16_t fcpLen, UsimFileIdenti
     return TRUE;
 }
 
-uint8_t IsCyclicFile(uint8_t fd)
+static uint8_t IsCyclicFile(uint8_t fd)
 {
     return (0x07 & (fd)) == 0x06;
 }
 
-uint8_t IsDedicatedFile(uint8_t fd)
+static uint8_t IsDedicatedFile(uint8_t fd)
 {
     return (0x38 & (fd)) == 0x38;
 }
 
-uint8_t IsLinearFixedFile(uint8_t fd)
+static uint8_t IsLinearFixedFile(uint8_t fd)
 {
     return (0x07 & (fd)) == 0x02;
 }
 
-uint8_t IsTransparentFile(uint8_t fd)
+static uint8_t IsTransparentFile(uint8_t fd)
 {
     return (0x07 & (fd)) == 0x01;
 }
 
-void ConvertHexStringToByteArray(uint8_t *originHexString, int responseLen, uint8_t *byteArray, int fcpLen)
+static void ConvertHexStringToByteArray(const uint8_t *originHexString, int responseLen, uint8_t *byteArray,
+    int fcpLen)
 {
     if (responseLen <= 0 || fcpLen <= 0) {
         TELEPHONY_LOGE("originHexString is error, size=%{public}d", responseLen);
@@ -1445,7 +1533,7 @@ void ConvertHexStringToByteArray(uint8_t *originHexString, int responseLen, uint
     }
 }
 
-uint8_t *ConvertByteArrayToHexString(uint8_t *byteArray, int byteArrayLen)
+static uint8_t *ConvertByteArrayToHexString(const uint8_t *byteArray, int byteArrayLen)
 {
     uint8_t *buf = malloc(byteArrayLen * HALF_LEN + 1);
     if (buf == NULL) {
@@ -1464,7 +1552,7 @@ uint8_t *ConvertByteArrayToHexString(uint8_t *byteArray, int byteArrayLen)
     return buf;
 }
 
-uint8_t ToByte(char c)
+static uint8_t ToByte(char c)
 {
     if (c >= '0' && c <= '9') {
         return (c - '0');
