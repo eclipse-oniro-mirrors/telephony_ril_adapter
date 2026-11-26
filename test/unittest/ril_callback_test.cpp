@@ -527,48 +527,48 @@ int32_t RilCallbackTest::EmcRescueNetListNotify(const HDI::Ril::V1_1::RilRadioRe
     return 0;
 }
 
-int32_t RilCallbackTest::EmcRescueRsrpNotify( const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo,
+int32_t RilCallbackTest::EmcRescueRsrpNotify(const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo,
     int32_t rsrp)
 {
     PrintResponseInfo("EmcRescueRsrpNotify", responseInfo);
     return 0;
 }
 
-int32_t RilCallbackTest::EmcRescueNetStatusNotify( const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo,
+int32_t RilCallbackTest::EmcRescueNetStatusNotify(const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo,
     const HDI::Ril::V1_5::EmcRescueNetStatus &emcRescueNetStatus)
 {
     PrintResponseInfo("EmcRescueNetStatusNotify", responseInfo);
     return 0;
 }
 
-int32_t RilCallbackTest::EmcRescueNetGroupNotify( const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo,
+int32_t RilCallbackTest::EmcRescueNetGroupNotify(const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo,
     const HDI::Ril::V1_5::EmcRescueNetGroup &emcRescueNetGroup)
 {
     PrintResponseInfo("EmcRescueNetGroupNotify", responseInfo);
     return 0;
 }
 
-int32_t RilCallbackTest::NewEmcRescueMessageNotify( const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo,
+int32_t RilCallbackTest::NewEmcRescueMessageNotify(const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo,
     const HDI::Ril::V1_5::EmcRescueMessage &emcRescueMessage)
 {
     PrintResponseInfo("NewEmcRescueMessageNotify", responseInfo);
     return 0;
 }
 
-int32_t RilCallbackTest::EmcRescueStateNotify( const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo,
+int32_t RilCallbackTest::EmcRescueStateNotify(const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo,
     int32_t state)
 {
     PrintResponseInfo("EmcRescueStateNotify", responseInfo);
     return 0;
 }
 
-int32_t RilCallbackTest::EmcRescueCellularDetectedNotify( const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo)
+int32_t RilCallbackTest::EmcRescueCellularDetectedNotify(const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo)
 {
     PrintResponseInfo("EmcRescueCellularDetectedNotify", responseInfo);
     return 0;
 }
 
-int32_t RilCallbackTest::EmcRescueCallEndNotify( const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo,
+int32_t RilCallbackTest::EmcRescueCallEndNotify(const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo,
     const HDI::Ril::v1_5::EmcRescueCallEndInfo &emcRescueCallEndInfo)
 {
     PrintResponseInfo("EmcRescueCallEndNotify", responseInfo);

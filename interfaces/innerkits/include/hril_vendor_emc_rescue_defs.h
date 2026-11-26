@@ -134,7 +134,7 @@ typedef struct {
  * @brief The signal quality of the current manged UE.
  */
 typedef struct {
-    /** 
+    /**
      * The current RSRP value of UE is in the range of [-1128, -352].
      * If invalid, report the minimum value (-32768). Unit: 1/8dBm
      */
@@ -281,7 +281,7 @@ typedef struct {
 
     /**
      * @brief Answer emergency resuce call
-     * 
+     *
      * @param requestInfo Request data info, for datails, see {@link
      * ReqDataInfo}
      * @param data HRilEmcRescueSmsInfo, for  datails, see {@link HRilEmcRescueSmsInfo}

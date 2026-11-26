@@ -314,7 +314,7 @@ public:
     int32_t EmcRescueNetListNotify(const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo,
         const HDI::Ril::V1_5::EmcRescueNetList &emcRescueNetList) override;
     int32_t EmcRescueRsrpNotify(const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo,
-        int32_t rsrp) override;  
+        int32_t rsrp) override;
     int32_t EmcRescueNetStatusNotify(const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo,
         const HDI::Ril::V1_5::EmcRescueNetStatus &emcRescueNetStatus) override;
     int32_t EmcRescueNetGroupNotify(const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo,

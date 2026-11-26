@@ -51,7 +51,8 @@ void HRilEmcRescue::AddHandlerToMap()
     respMemberFuncMap_[HREQ_EMC_RESCUE_NETWORK_SEARCH_ENABLE] =
         [this](int32_t requestNum, HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo, const void *response,
         size_t responseLen) {
-            return EnableEmcRescueNetworkSearchResponse(requestNum, responseInfo, response, responseLen); };
+            return EnableEmcRescueNetworkSearchResponse(requestNum, responseInfo, response, responseLen);
+        };
     respMemberFuncMap_[HREQ_EMC_RESCUE_MBER_ROLE_ENABLE] =
         [this](int32_t requestNum, HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo, const void *response,
         size_t responseLen) { return StartEmcRescueServiceResponse(requestNum, responseInfo, response, responseLen); };
