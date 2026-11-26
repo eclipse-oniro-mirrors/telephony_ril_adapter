@@ -148,7 +148,7 @@ typedef struct {
     /** Service status, 0: no service, 1: service available */
     uint32_t status;
 
-    /** 
+    /**
      * Emergency rescue network id.
      * For member UE, it indicates the communication domain it joins.range: [0-0x7FFF].
      * This value is invalid when there is no service.
@@ -222,7 +222,7 @@ typedef struct {
 typedef struct {
     /**
      * @brief Emergency rescue switch, trigger power on/off
-     * 
+     *
      * @param requestInfo Request data info, for datails, see {@link
      * ReqDataInfo}
      * @param data HRilEmcRescueEnableInfo, for  datails, see {@link HRilEmcRescueEnableInfo}
@@ -232,7 +232,7 @@ typedef struct {
 
     /**
      * @brief Enable emergency rescue service, switch modem between cellular mode and EmcRescue mode.
-     * 
+     *
      * @param requestInfo Request data info, for datails, see {@link ReqDataInfo}
      * @param data HRilEmcRescueMberRoleEnableInfo, for  datails, see {@link HRilEmcRescueMberRoleEnableInfo}
      * @see ReqDataInfo | HRilEmcRescueMberRoleEnableInfo
@@ -241,7 +241,7 @@ typedef struct {
 
     /**
      * @brief Enable and disable emergency rescue search network.
-     * 
+     *
      * @param requestInfo Request data info, for datails, see {@link
      * ReqDataInfo}
      * @param data HRilEmcRescueNetworkSearchEnableInfo, for  datails, see {@link HRilEmcRescueNetworkSearchEnableInfo}
@@ -261,7 +261,7 @@ typedef struct {
 
     /**
      * @brief Hang up emergency resuce call
-     * 
+     *
      * @param requestInfo Request data info, for datails, see {@link
      * ReqDataInfo}
      * @param data HRilEmcRescueHangUpInfo, for  datails, see {@link HRilEmcRescueHangUpInfo}
@@ -271,7 +271,7 @@ typedef struct {
 
     /**
      * @brief Answer emergency resuce call
-     * 
+     *
      * @param requestInfo Request data info, for datails, see {@link
      * ReqDataInfo}
      * @param data HRilEmcRescueAnswerInfo, for  datails, see {@link HRilEmcRescueAnswerInfo}
