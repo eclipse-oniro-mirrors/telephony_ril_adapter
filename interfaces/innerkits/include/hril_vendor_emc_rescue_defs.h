@@ -112,7 +112,7 @@ typedef struct {
  * @brief UE's signal quality reporting configuration.
  */
 typedef struct {
-    /** 
+    /**
      * Signal quality reporting switch, If not configured, no reporting is performed.
      * 0: stop reporting,
      * 1: start reporting.
