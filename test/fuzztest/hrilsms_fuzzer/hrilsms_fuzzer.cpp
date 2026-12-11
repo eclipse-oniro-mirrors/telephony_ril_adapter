@@ -23,6 +23,12 @@ using namespace OHOS::Telephony;
 namespace OHOS {
 namespace {
 constexpr size_t MAX_PDU_RAW_BYTES = 256;
+constexpr size_t HEX_CHARS_PER_BYTE = 2;
+constexpr uint8_t SMS_MODE_RAW = 0;
+constexpr uint8_t SMS_MODE_RANDOM_TEXT = 1;
+constexpr uint8_t SMS_MODE_HEX_PDU = 2;
+constexpr uint8_t SMS_MODE_NULL_PDU = 3;
+constexpr uint8_t SMS_MODE_COUNT = 4;
 constexpr char HEX_CHARS[] = "0123456789ABCDEFabcdef";
 constexpr size_t HEX_CHARS_COUNT = sizeof(HEX_CHARS) - 1;
 const HRilNotification NOTIFY_IDS[] = {
@@ -39,7 +45,7 @@ std::string BuildHexPdu(FuzzedDataProvider &fdp)
 {
     size_t byteCount = fdp.ConsumeIntegralInRange<size_t>(1, MAX_PDU_RAW_BYTES);
     std::string hexPdu;
-    hexPdu.reserve(byteCount * 2);
+    hexPdu.reserve(byteCount * HEX_CHARS_PER_BYTE);
     for (size_t i = 0; i < byteCount; i++) {
         hexPdu.push_back(HEX_CHARS[fdp.ConsumeIntegralInRange<size_t>(0, HEX_CHARS_COUNT - 1)]);
         hexPdu.push_back(HEX_CHARS[fdp.ConsumeIntegralInRange<size_t>(0, HEX_CHARS_COUNT - 1)]);
@@ -66,23 +72,22 @@ void ReportStatusReport(int32_t slotId, const ReportInfo &report, FuzzedDataProv
 
 void ReportSmsResponse(int32_t slotId, const ReportInfo &report, FuzzedDataProvider &fdp)
 {
-    constexpr uint8_t modeCount = 4;
-    uint8_t mode = fdp.ConsumeIntegralInRange<uint8_t>(0, modeCount - 1);
-    if (mode == 0) {
+    uint8_t mode = fdp.ConsumeIntegralInRange<uint8_t>(0, SMS_MODE_COUNT - 1);
+    if (mode == SMS_MODE_RAW) {
         ReportRaw(slotId, report, fdp);
         return;
     }
     std::string pduText;
-    if (mode == 1) {
+    if (mode == SMS_MODE_RANDOM_TEXT) {
         pduText = fdp.ConsumeRandomLengthString(FUZZ_MAX_TEXT_LEN);
-    } else if (mode == 2) {
+    } else if (mode == SMS_MODE_HEX_PDU) {
         pduText = BuildHexPdu(fdp);
     }
     HRilSmsResponse smsResponse = {};
     smsResponse.msgRef = fdp.ConsumeIntegral<int32_t>();
     smsResponse.errCode = fdp.ConsumeIntegral<int32_t>();
-    // mode 3 keeps the pdu pointer null to cover the missing-PDU branch.
-    smsResponse.pdu = (mode == 3) ? nullptr : const_cast<char *>(pduText.c_str());
+    // SMS_MODE_NULL_PDU keeps the pdu pointer null to cover the missing-PDU branch.
+    smsResponse.pdu = (mode == SMS_MODE_NULL_PDU) ? nullptr : const_cast<char *>(pduText.c_str());
     HRilManager::GetInstance().OnSmsReport(
         slotId, &report, reinterpret_cast<const uint8_t *>(&smsResponse), sizeof(HRilSmsResponse));
 }

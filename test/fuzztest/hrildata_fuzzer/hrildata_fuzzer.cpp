@@ -24,7 +24,17 @@ namespace OHOS {
 namespace {
 constexpr size_t MAX_LINK_CAP_ITEMS = 2;
 constexpr size_t MAX_PDP_ITEMS = 3;
-constexpr size_t PDP_STRING_COUNT = 8;
+
+struct PdpTextStorage {
+    std::string type;
+    std::string netPortName;
+    std::string address;
+    std::string dns;
+    std::string dnsSec;
+    std::string gateway;
+    std::string pCscfPrimAddr;
+    std::string pCscfSecAddr;
+};
 const HRilNotification NOTIFY_IDS[] = {
     HNOTI_DATA_PDP_CONTEXT_LIST_UPDATED,
     HNOTI_DATA_LINK_CAPABILITY_UPDATED,
@@ -65,24 +75,29 @@ void ReportPdpContextList(int32_t slotId, const ReportInfo &report, FuzzedDataPr
     }
     static const uint8_t emptyBuf = 0;
     size_t count = fdp.ConsumeIntegralInRange<size_t>(0, MAX_PDP_ITEMS);
-    std::vector<std::vector<std::string>> texts(count, std::vector<std::string>(PDP_STRING_COUNT));
+    std::vector<PdpTextStorage> texts(count);
     std::vector<HRilDataCallResponse> items(count);
     for (size_t i = 0; i < count; i++) {
-        for (auto &text : texts[i]) {
-            text = fdp.ConsumeRandomLengthString(FUZZ_MAX_TEXT_LEN);
-        }
+        texts[i].type = fdp.ConsumeRandomLengthString(FUZZ_MAX_TEXT_LEN);
+        texts[i].netPortName = fdp.ConsumeRandomLengthString(FUZZ_MAX_TEXT_LEN);
+        texts[i].address = fdp.ConsumeRandomLengthString(FUZZ_MAX_TEXT_LEN);
+        texts[i].dns = fdp.ConsumeRandomLengthString(FUZZ_MAX_TEXT_LEN);
+        texts[i].dnsSec = fdp.ConsumeRandomLengthString(FUZZ_MAX_TEXT_LEN);
+        texts[i].gateway = fdp.ConsumeRandomLengthString(FUZZ_MAX_TEXT_LEN);
+        texts[i].pCscfPrimAddr = fdp.ConsumeRandomLengthString(FUZZ_MAX_TEXT_LEN);
+        texts[i].pCscfSecAddr = fdp.ConsumeRandomLengthString(FUZZ_MAX_TEXT_LEN);
         items[i].reason = fdp.ConsumeIntegral<int32_t>();
         items[i].retryTime = fdp.ConsumeIntegral<int32_t>();
         items[i].cid = fdp.ConsumeIntegral<int32_t>();
         items[i].active = fdp.ConsumeIntegral<int32_t>();
-        items[i].type = const_cast<char *>(texts[i][0].c_str());
-        items[i].netPortName = const_cast<char *>(texts[i][1].c_str());
-        items[i].address = const_cast<char *>(texts[i][2].c_str());
-        items[i].dns = const_cast<char *>(texts[i][3].c_str());
-        items[i].dnsSec = const_cast<char *>(texts[i][4].c_str());
-        items[i].gateway = const_cast<char *>(texts[i][5].c_str());
-        items[i].pCscfPrimAddr = const_cast<char *>(texts[i][6].c_str());
-        items[i].pCscfSecAddr = const_cast<char *>(texts[i][7].c_str());
+        items[i].type = const_cast<char *>(texts[i].type.c_str());
+        items[i].netPortName = const_cast<char *>(texts[i].netPortName.c_str());
+        items[i].address = const_cast<char *>(texts[i].address.c_str());
+        items[i].dns = const_cast<char *>(texts[i].dns.c_str());
+        items[i].dnsSec = const_cast<char *>(texts[i].dnsSec.c_str());
+        items[i].gateway = const_cast<char *>(texts[i].gateway.c_str());
+        items[i].pCscfPrimAddr = const_cast<char *>(texts[i].pCscfPrimAddr.c_str());
+        items[i].pCscfSecAddr = const_cast<char *>(texts[i].pCscfSecAddr.c_str());
         items[i].maxTransferUnit = fdp.ConsumeIntegral<int32_t>();
         items[i].pduSessionId = fdp.ConsumeIntegral<int32_t>();
     }

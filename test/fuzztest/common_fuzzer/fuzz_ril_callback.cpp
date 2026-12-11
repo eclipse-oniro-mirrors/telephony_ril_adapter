@@ -109,7 +109,7 @@ int32_t FuzzRilCallback::CallSsNotice(
 
 int32_t FuzzRilCallback::CallEmergencyNotice(
     const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo,
-        const HDI::Ril::V1_1::EmergencyInfoList &emergencyInfoList)
+    const HDI::Ril::V1_1::EmergencyInfoList &emergencyInfoList)
 {
     (void)responseInfo;
     (void)emergencyInfoList;
@@ -133,7 +133,7 @@ int32_t FuzzRilCallback::SetEmergencyCallListResponse(const HDI::Ril::V1_1::RilR
 
 int32_t FuzzRilCallback::GetEmergencyCallListResponse(
     const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo,
-        const HDI::Ril::V1_1::EmergencyInfoList &emergencyInfoList)
+    const HDI::Ril::V1_1::EmergencyInfoList &emergencyInfoList)
 {
     (void)responseInfo;
     (void)emergencyInfoList;
@@ -1287,7 +1287,7 @@ int32_t FuzzRilCallback::CBConfigNotify(
 
 int32_t FuzzRilCallback::SendGsmSmsResponse(
     const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo,
-        const HDI::Ril::V1_1::SendSmsResultInfo &sendSmsResultInfo)
+    const HDI::Ril::V1_1::SendSmsResultInfo &sendSmsResultInfo)
 {
     (void)responseInfo;
     (void)sendSmsResultInfo;
@@ -1297,7 +1297,7 @@ int32_t FuzzRilCallback::SendGsmSmsResponse(
 
 int32_t FuzzRilCallback::SendCdmaSmsResponse(
     const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo,
-        const HDI::Ril::V1_1::SendSmsResultInfo &sendSmsResultInfo)
+    const HDI::Ril::V1_1::SendSmsResultInfo &sendSmsResultInfo)
 {
     (void)responseInfo;
     (void)sendSmsResultInfo;
@@ -1399,7 +1399,7 @@ int32_t FuzzRilCallback::GetCdmaCBConfigResponse(
 
 int32_t FuzzRilCallback::SendSmsMoreModeResponse(
     const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo,
-        const HDI::Ril::V1_1::SendSmsResultInfo &sendSmsResultInfo)
+    const HDI::Ril::V1_1::SendSmsResultInfo &sendSmsResultInfo)
 {
     (void)responseInfo;
     (void)sendSmsResultInfo;
