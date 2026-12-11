@@ -1,4 +1,4 @@
-# Copyright (c) 2022 Huawei Device Co., Ltd.
+# Copyright (c) 2026 Huawei Device Co., Ltd.
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
 # You may obtain a copy of the License at
@@ -23,24 +23,27 @@ ohos_fuzztest("HRilCallFuzzTest") {
   module_out_path = module_output_path
   fuzz_config_file =
       "$SUBSYSTEM_DIR/ril_adapter/test/fuzztest/hrilcall_fuzzer"
-  include_dirs = [ "$SUBSYSTEM_DIR/ril_adapter/services/hril/include" ]
+  include_dirs = [
+    "$SUBSYSTEM_DIR/ril_adapter/services/hril/include",
+    "$SUBSYSTEM_DIR/ril_adapter/test/fuzztest/common_fuzzer",
+  ]
 
   configs = [ "$SUBSYSTEM_DIR/ril_adapter/utils:utils_config" ]
 
-  deps = [
-    "$SUBSYSTEM_DIR/ril_adapter/interfaces/innerkits:hril_innerkits",
-    "$SUBSYSTEM_DIR/ril_adapter/services/hril:hril",
-  ]
+  deps = [ "$SUBSYSTEM_DIR/ril_adapter/interfaces/innerkits:hril_innerkits" ]
 
   external_deps = [
     "bounds_checking_function:libsec_shared",
     "c_utils:utils",
     "drivers_interface_power:libpower_proxy_1.2",
+    "drivers_interface_ril:libril_proxy_1.5",
     "drivers_interface_ril:ril_idl_headers",
     "hdf_core:libhdf_host",
     "hdf_core:libhdf_ipc_adapter",
+    "hdf_core:libhdf_utils",
     "hdf_core:libpub_utils",
     "hilog:libhilog",
+    "init:libbegetutil",
     "ipc:ipc_single",
     "samgr:samgr_proxy",
   ]
@@ -54,7 +57,20 @@ ohos_fuzztest("HRilCallFuzzTest") {
     "-Wno-unused-variable",
     "-fno-omit-frame-pointer",
   ]
-  sources = [ "hrilcall_fuzzer.cpp" ]
+  sources = [
+    "$SUBSYSTEM_DIR/ril_adapter/services/hril/src/hril_base.cpp",
+    "$SUBSYSTEM_DIR/ril_adapter/services/hril/src/hril_call.cpp",
+    "$SUBSYSTEM_DIR/ril_adapter/services/hril/src/hril_data.cpp",
+    "$SUBSYSTEM_DIR/ril_adapter/services/hril/src/hril_event.cpp",
+    "$SUBSYSTEM_DIR/ril_adapter/services/hril/src/hril_manager.cpp",
+    "$SUBSYSTEM_DIR/ril_adapter/services/hril/src/hril_modem.cpp",
+    "$SUBSYSTEM_DIR/ril_adapter/services/hril/src/hril_network.cpp",
+    "$SUBSYSTEM_DIR/ril_adapter/services/hril/src/hril_sim.cpp",
+    "$SUBSYSTEM_DIR/ril_adapter/services/hril/src/hril_sms.cpp",
+    "$SUBSYSTEM_DIR/ril_adapter/services/hril/src/hril_timer_callback.cpp",
+    "$SUBSYSTEM_DIR/ril_adapter/test/fuzztest/common_fuzzer/fuzz_ril_callback.cpp",
+    "hrilcall_fuzzer.cpp",
+  ]
 }
 
 ###############################################################################

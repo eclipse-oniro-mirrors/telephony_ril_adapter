@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 Huawei Device Co., Ltd.
+ * Copyright (c) 2026 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -15,108 +15,140 @@
 
 #include "hrilsms_fuzzer.h"
 
-#include <cstddef>
-#include <cstdint>
-#include <cstring>
-#include <fuzzer/FuzzedDataProvider.h>
-
-#include "hril_manager.h"
-#include "hril_notification.h"
+#include "fuzz_common.h"
 #include "hril_vendor_sms_defs.h"
-#include "system_ability_definition.h"
 
 using namespace OHOS::Telephony;
 
 namespace OHOS {
 namespace {
-constexpr int32_t SLOT_NUM = 2;
-constexpr int32_t MAX_ERR_NUM = 10;
-constexpr int32_t MAX_MSG_REF = 255;
-constexpr int32_t MAX_SMS_ERR_CODE = 100;
-constexpr int32_t MAX_RECORD_NUM = 255;
-constexpr int32_t MAX_CB_ID = 65535;
-constexpr int32_t MAX_CB_PAGE = 15;
-constexpr int32_t MAX_CB_LENGTH = 2;
-constexpr const char *TEST_PDU = "00";
+constexpr size_t MAX_PDU_RAW_BYTES = 256;
+constexpr char HEX_CHARS[] = "0123456789ABCDEFabcdef";
+constexpr size_t HEX_CHARS_COUNT = sizeof(HEX_CHARS) - 1;
+const HRilNotification NOTIFY_IDS[] = {
+    HNOTI_SMS_NEW_SMS,
+    HNOTI_SMS_NEW_CDMA_SMS,
+    HNOTI_SMS_STATUS_REPORT,
+    HNOTI_SMS_NEW_SMS_STORED_ON_SIM,
+    HNOTI_CB_CONFIG_REPORT,
+    HNOTI_SMS_SIM_SMS_MEMORY_FULL,
+};
 
-void FuzzCbConfigReport(int32_t slotId, const struct ReportInfo &report, FuzzedDataProvider &fdp)
+// Builds a hex string of variable (even) length that the PDU converter accepts.
+std::string BuildHexPdu(FuzzedDataProvider &fdp)
 {
-    HRilCBConfigReportInfo cbConfig = {
-        fdp.ConsumeIntegralInRange<int32_t>(0, MAX_CB_ID),
-        fdp.ConsumeIntegralInRange<int32_t>(0, MAX_CB_ID),
-        fdp.ConsumeIntegralInRange<int32_t>(0, MAX_CB_PAGE),
-        fdp.ConsumeIntegralInRange<int32_t>(0, MAX_CB_PAGE),
-        const_cast<char *>(TEST_PDU),
-        const_cast<char *>(TEST_PDU),
-        fdp.ConsumeIntegralInRange<int32_t>(0, MAX_CB_LENGTH),
-        const_cast<char *>(TEST_PDU)
-    };
-    HRilManager::GetInstance().OnSmsReport(slotId, &report,
-        reinterpret_cast<const uint8_t *>(&cbConfig), sizeof(HRilCBConfigReportInfo));
+    size_t byteCount = fdp.ConsumeIntegralInRange<size_t>(1, MAX_PDU_RAW_BYTES);
+    std::string hexPdu;
+    hexPdu.reserve(byteCount * 2);
+    for (size_t i = 0; i < byteCount; i++) {
+        hexPdu.push_back(HEX_CHARS[fdp.ConsumeIntegralInRange<size_t>(0, HEX_CHARS_COUNT - 1)]);
+        hexPdu.push_back(HEX_CHARS[fdp.ConsumeIntegralInRange<size_t>(0, HEX_CHARS_COUNT - 1)]);
+    }
+    return hexPdu;
 }
 
-void DispatchSmsNotification(int32_t slotId, const struct ReportInfo &report, FuzzedDataProvider &fdp)
+void ReportRaw(int32_t slotId, const ReportInfo &report, FuzzedDataProvider &fdp)
+{
+    std::vector<uint8_t> payload = fdp.ConsumeRemainingBytes<uint8_t>();
+    HRilManager::GetInstance().OnSmsReport(slotId, &report, FuzzDataOrNull(payload), payload.size());
+}
+
+void ReportStatusReport(int32_t slotId, const ReportInfo &report, FuzzedDataProvider &fdp)
+{
+    if (!fdp.ConsumeBool()) {
+        ReportRaw(slotId, report, fdp);
+        return;
+    }
+    std::string hexPdu = BuildHexPdu(fdp);
+    HRilManager::GetInstance().OnSmsReport(
+        slotId, &report, reinterpret_cast<const uint8_t *>(hexPdu.data()), hexPdu.size());
+}
+
+void ReportSmsResponse(int32_t slotId, const ReportInfo &report, FuzzedDataProvider &fdp)
+{
+    constexpr uint8_t modeCount = 4;
+    uint8_t mode = fdp.ConsumeIntegralInRange<uint8_t>(0, modeCount - 1);
+    if (mode == 0) {
+        ReportRaw(slotId, report, fdp);
+        return;
+    }
+    std::string pduText;
+    if (mode == 1) {
+        pduText = fdp.ConsumeRandomLengthString(FUZZ_MAX_TEXT_LEN);
+    } else if (mode == 2) {
+        pduText = BuildHexPdu(fdp);
+    }
+    HRilSmsResponse smsResponse = {};
+    smsResponse.msgRef = fdp.ConsumeIntegral<int32_t>();
+    smsResponse.errCode = fdp.ConsumeIntegral<int32_t>();
+    // mode 3 keeps the pdu pointer null to cover the missing-PDU branch.
+    smsResponse.pdu = (mode == 3) ? nullptr : const_cast<char *>(pduText.c_str());
+    HRilManager::GetInstance().OnSmsReport(
+        slotId, &report, reinterpret_cast<const uint8_t *>(&smsResponse), sizeof(HRilSmsResponse));
+}
+
+void ReportCbConfig(int32_t slotId, const ReportInfo &report, FuzzedDataProvider &fdp)
+{
+    if (!fdp.ConsumeBool()) {
+        ReportRaw(slotId, report, fdp);
+        return;
+    }
+    std::string dcs = fdp.ConsumeRandomLengthString(FUZZ_MAX_TEXT_LEN);
+    std::string content = fdp.ConsumeRandomLengthString(FUZZ_MAX_TEXT_LEN);
+    std::string pdu = fdp.ConsumeRandomLengthString(FUZZ_MAX_TEXT_LEN);
+    HRilCBConfigReportInfo cbConfig = {};
+    cbConfig.sn = fdp.ConsumeIntegral<int32_t>();
+    cbConfig.mid = fdp.ConsumeIntegral<int32_t>();
+    cbConfig.page = fdp.ConsumeIntegral<int32_t>();
+    cbConfig.pages = fdp.ConsumeIntegral<int32_t>();
+    cbConfig.dcs = fdp.ConsumeBool() ? const_cast<char *>(dcs.c_str()) : nullptr;
+    cbConfig.data = fdp.ConsumeBool() ? const_cast<char *>(content.c_str()) : nullptr;
+    cbConfig.pdu = fdp.ConsumeBool() ? const_cast<char *>(pdu.c_str()) : nullptr;
+    // length always matches the buffer behind pdu so the hex conversion never over-reads.
+    cbConfig.length = (cbConfig.pdu == nullptr) ? 0 : static_cast<int32_t>(pdu.size());
+    HRilManager::GetInstance().OnSmsReport(
+        slotId, &report, reinterpret_cast<const uint8_t *>(&cbConfig), sizeof(HRilCBConfigReportInfo));
+}
+
+void DispatchSmsNotification(int32_t slotId, const ReportInfo &report, FuzzedDataProvider &fdp)
 {
     switch (report.notifyId) {
-        case HNOTI_SMS_NEW_CDMA_SMS: {
-            HRilSmsResponse smsResponse = {
-                fdp.ConsumeIntegralInRange<int32_t>(0, MAX_MSG_REF),
-                const_cast<char *>(TEST_PDU),
-                fdp.ConsumeIntegralInRange<int32_t>(0, MAX_SMS_ERR_CODE)
-            };
-            HRilManager::GetInstance().OnSmsReport(slotId, &report,
-                reinterpret_cast<const uint8_t *>(&smsResponse), sizeof(HRilSmsResponse));
+        case HNOTI_SMS_NEW_SMS:
+        case HNOTI_SMS_NEW_CDMA_SMS:
+            ReportSmsResponse(slotId, report, fdp);
             break;
-        }
         case HNOTI_SMS_STATUS_REPORT:
-            HRilManager::GetInstance().OnSmsReport(slotId, &report,
-                reinterpret_cast<const uint8_t *>(TEST_PDU), strlen(TEST_PDU));
+            ReportStatusReport(slotId, report, fdp);
             break;
-        case HNOTI_SMS_NEW_SMS_STORED_ON_SIM: {
-            int32_t recordNumber = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_RECORD_NUM);
-            HRilManager::GetInstance().OnSmsReport(slotId, &report,
-                reinterpret_cast<const uint8_t *>(&recordNumber), sizeof(int32_t));
-            break;
-        }
         case HNOTI_CB_CONFIG_REPORT:
-            FuzzCbConfigReport(slotId, report, fdp);
-            break;
-        case HNOTI_SMS_SIM_SMS_MEMORY_FULL:
-            HRilManager::GetInstance().OnSmsReport(slotId, &report, nullptr, 0);
+            ReportCbConfig(slotId, report, fdp);
             break;
         default:
+            ReportRaw(slotId, report, fdp);
             break;
     }
 }
 
 void DoSomethingInterestingWithMyAPI(const uint8_t *data, size_t size)
 {
-    if (data == nullptr || size == 0) {
+    if (data == nullptr) {
         return;
     }
-
     FuzzedDataProvider fdp(data, size);
-    int32_t slotId = fdp.ConsumeIntegralInRange<int32_t>(0, SLOT_NUM - 1);
-    HRilErrNumber error = static_cast<HRilErrNumber>(fdp.ConsumeIntegralInRange<int32_t>(0, MAX_ERR_NUM));
-
-    HRilNotification notifyIds[] = {
-        HNOTI_SMS_NEW_CDMA_SMS,
-        HNOTI_SMS_STATUS_REPORT,
-        HNOTI_SMS_NEW_SMS_STORED_ON_SIM,
-        HNOTI_CB_CONFIG_REPORT,
-        HNOTI_SMS_SIM_SMS_MEMORY_FULL
-    };
-    constexpr size_t notifyCount = sizeof(notifyIds) / sizeof(notifyIds[0]);
+    constexpr size_t notifyCount = sizeof(NOTIFY_IDS) / sizeof(NOTIFY_IDS[0]);
     size_t index = fdp.ConsumeIntegralInRange<size_t>(0, notifyCount - 1);
-
-    struct ReportInfo report = {};
-    report.error = error;
-    report.notifyId = notifyIds[index];
-    report.type = HRIL_NOTIFICATION;
+    ReportInfo report = {};
+    int32_t slotId = FuzzPrepareReport(fdp, report, NOTIFY_IDS[index]);
     DispatchSmsNotification(slotId, report, fdp);
 }
 } // namespace
 } // namespace OHOS
+
+extern "C" int LLVMFuzzerInitialize(int *argc, char ***argv)
+{
+    OHOS::Telephony::InitFuzzRilCallback();
+    return 0;
+}
 
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {

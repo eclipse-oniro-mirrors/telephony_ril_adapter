@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022 Huawei Device Co., Ltd.
+ * Copyright (c) 2026 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -15,113 +15,123 @@
 
 #include "hrilcall_fuzzer.h"
 
-#include <cstddef>
-#include <cstdint>
-#include <fuzzer/FuzzedDataProvider.h>
-
-#include "hril_manager.h"
-#include "hril_notification.h"
+#include "fuzz_common.h"
 #include "hril_vendor_call_defs.h"
-#include "system_ability_definition.h"
 
 using namespace OHOS::Telephony;
 
 namespace OHOS {
 namespace {
-constexpr int32_t SLOT_NUM = 2;
-constexpr int32_t MAX_ERR_NUM = 10;
-constexpr int32_t MAX_SRVCC_STATUS = 4;
-constexpr int32_t MAX_SS_VALUE = 10;
-constexpr int32_t MAX_SUPP_SVC_VALUE = 10;
+constexpr size_t MAX_ECC_ITEMS = 4;
+const HRilNotification NOTIFY_IDS[] = {
+    HNOTI_CALL_STATE_UPDATED,
+    HNOTI_CALL_RINGBACK_VOICE_REPORT,
+    HNOTI_CALL_SRVCC_STATUS_REPORT,
+    HNOTI_CALL_SS_REPORT,
+    HNOTI_CALL_RSRVCC_STATUS_REPORT,
+    HNOTI_CALL_USSD_REPORT,
+    HNOTI_CALL_EMERGENCY_NUMBER_REPORT,
+    HNOTI_CALL_SUPP_SVC_NOTIFY,
+};
 
-void FuzzCallSsNotice(int32_t slotId, const struct ReportInfo &report, FuzzedDataProvider &fdp)
+void ReportRaw(int32_t slotId, const ReportInfo &report, FuzzedDataProvider &fdp)
 {
+    std::vector<uint8_t> payload = fdp.ConsumeRemainingBytes<uint8_t>();
+    HRilManager::GetInstance().OnCallReport(slotId, &report, FuzzDataOrNull(payload), payload.size());
+}
+
+void ReportSs(int32_t slotId, const ReportInfo &report, FuzzedDataProvider &fdp)
+{
+    if (!fdp.ConsumeBool()) {
+        ReportRaw(slotId, report, fdp);
+        return;
+    }
     HRilSsNoticeInfo ssNotice = {};
-    ssNotice.serviceType = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_SS_VALUE);
-    ssNotice.requestType = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_SS_VALUE);
-    ssNotice.serviceClass = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_SS_VALUE);
-    ssNotice.result = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_SS_VALUE);
-    HRilManager::GetInstance().OnCallReport(slotId, &report,
-        reinterpret_cast<const uint8_t *>(&ssNotice), sizeof(HRilSsNoticeInfo));
+    ssNotice.serviceType = fdp.ConsumeIntegral<int32_t>();
+    ssNotice.requestType = fdp.ConsumeIntegral<int32_t>();
+    ssNotice.serviceClass = fdp.ConsumeIntegral<int32_t>();
+    ssNotice.result = fdp.ConsumeIntegral<int32_t>();
+    HRilManager::GetInstance().OnCallReport(
+        slotId, &report, reinterpret_cast<const uint8_t *>(&ssNotice), sizeof(HRilSsNoticeInfo));
 }
 
-void FuzzCallSuppSvcNotify(int32_t slotId, const struct ReportInfo &report, FuzzedDataProvider &fdp)
+void ReportUssd(int32_t slotId, const ReportInfo &report, FuzzedDataProvider &fdp)
 {
-    HRilSuppSvcNotification suppSvc = {};
-    suppSvc.notificationType = fdp.ConsumeIntegralInRange<int32_t>(0, 1);
-    suppSvc.code = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_SUPP_SVC_VALUE);
-    suppSvc.index = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_SUPP_SVC_VALUE);
-    suppSvc.type = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_SUPP_SVC_VALUE);
-    suppSvc.number = nullptr;
-    HRilManager::GetInstance().OnCallReport(slotId, &report,
-        reinterpret_cast<const uint8_t *>(&suppSvc), sizeof(HRilSuppSvcNotification));
+    if (!fdp.ConsumeBool()) {
+        ReportRaw(slotId, report, fdp);
+        return;
+    }
+    HRilUssdNoticeInfo ussd = {};
+    ussd.m = fdp.ConsumeIntegral<int32_t>();
+    std::string message = fdp.ConsumeRandomLengthString(FUZZ_MAX_TEXT_LEN);
+    ussd.str = fdp.ConsumeBool() ? const_cast<char *>(message.c_str()) : nullptr;
+    HRilManager::GetInstance().OnCallReport(
+        slotId, &report, reinterpret_cast<const uint8_t *>(&ussd), sizeof(HRilUssdNoticeInfo));
 }
 
-void DispatchCallNotification(int32_t slotId, const struct ReportInfo &report, FuzzedDataProvider &fdp)
+void ReportEmergency(int32_t slotId, const ReportInfo &report, FuzzedDataProvider &fdp)
+{
+    if (!fdp.ConsumeBool()) {
+        ReportRaw(slotId, report, fdp);
+        return;
+    }
+    size_t count = fdp.ConsumeIntegralInRange<size_t>(1, MAX_ECC_ITEMS);
+    std::vector<std::string> eccNums(count);
+    std::vector<std::string> mccs(count);
+    std::vector<HRilEmergencyInfo> items(count);
+    for (size_t i = 0; i < count; i++) {
+        eccNums[i] = fdp.ConsumeRandomLengthString(FUZZ_MAX_TEXT_LEN);
+        mccs[i] = fdp.ConsumeRandomLengthString(FUZZ_MAX_TEXT_LEN);
+        items[i].index = fdp.ConsumeIntegral<int32_t>();
+        items[i].total = fdp.ConsumeIntegral<int32_t>();
+        items[i].eccNum = fdp.ConsumeBool() ? const_cast<char *>(eccNums[i].c_str()) : nullptr;
+        items[i].category = fdp.ConsumeIntegral<int32_t>();
+        items[i].simpresent = fdp.ConsumeIntegral<int32_t>();
+        items[i].mcc = fdp.ConsumeBool() ? const_cast<char *>(mccs[i].c_str()) : nullptr;
+        items[i].abnormalService = fdp.ConsumeIntegral<int32_t>();
+    }
+    HRilManager::GetInstance().OnCallReport(slotId, &report,
+        reinterpret_cast<const uint8_t *>(items.data()), items.size() * sizeof(HRilEmergencyInfo));
+}
+
+void DispatchCallNotification(int32_t slotId, const ReportInfo &report, FuzzedDataProvider &fdp)
 {
     switch (report.notifyId) {
-        case HNOTI_CALL_STATE_UPDATED:
-            HRilManager::GetInstance().OnCallReport(slotId, &report, nullptr, 0);
-            break;
-        case HNOTI_CALL_RINGBACK_VOICE_REPORT: {
-            int32_t ringbackStatus = fdp.ConsumeIntegralInRange<int32_t>(0, 1);
-            HRilManager::GetInstance().OnCallReport(slotId, &report,
-                reinterpret_cast<const uint8_t *>(&ringbackStatus), sizeof(int32_t));
-            break;
-        }
-        case HNOTI_CALL_SRVCC_STATUS_REPORT: {
-            HRilCallSrvccStatus srvccStatus = {};
-            srvccStatus.status = fdp.ConsumeIntegralInRange<int32_t>(1, MAX_SRVCC_STATUS);
-            HRilManager::GetInstance().OnCallReport(slotId, &report,
-                reinterpret_cast<const uint8_t *>(&srvccStatus), sizeof(HRilCallSrvccStatus));
-            break;
-        }
         case HNOTI_CALL_SS_REPORT:
-            FuzzCallSsNotice(slotId, report, fdp);
+            ReportSs(slotId, report, fdp);
             break;
-        case HNOTI_CALL_RSRVCC_STATUS_REPORT: {
-            int32_t rsrvccStatus = fdp.ConsumeIntegralInRange<int32_t>(0, MAX_SRVCC_STATUS);
-            HRilManager::GetInstance().OnCallReport(slotId, &report,
-                reinterpret_cast<const uint8_t *>(&rsrvccStatus), sizeof(int32_t));
+        case HNOTI_CALL_USSD_REPORT:
+            ReportUssd(slotId, report, fdp);
             break;
-        }
-        case HNOTI_CALL_SUPP_SVC_NOTIFY:
-            FuzzCallSuppSvcNotify(slotId, report, fdp);
+        case HNOTI_CALL_EMERGENCY_NUMBER_REPORT:
+            ReportEmergency(slotId, report, fdp);
             break;
         default:
+            ReportRaw(slotId, report, fdp);
             break;
     }
 }
 
 void DoSomethingInterestingWithMyAPI(const uint8_t *data, size_t size)
 {
-    if (data == nullptr || size == 0) {
+    if (data == nullptr) {
         return;
     }
-
     FuzzedDataProvider fdp(data, size);
-    int32_t slotId = fdp.ConsumeIntegralInRange<int32_t>(0, SLOT_NUM - 1);
-    HRilErrNumber error = static_cast<HRilErrNumber>(fdp.ConsumeIntegralInRange<int32_t>(0, MAX_ERR_NUM));
-
-    HRilNotification notifyIds[] = {
-        HNOTI_CALL_STATE_UPDATED,
-        HNOTI_CALL_RINGBACK_VOICE_REPORT,
-        HNOTI_CALL_SRVCC_STATUS_REPORT,
-        HNOTI_CALL_SS_REPORT,
-        HNOTI_CALL_RSRVCC_STATUS_REPORT,
-        HNOTI_CALL_SUPP_SVC_NOTIFY
-    };
-    constexpr size_t notifyCount = sizeof(notifyIds) / sizeof(notifyIds[0]);
+    constexpr size_t notifyCount = sizeof(NOTIFY_IDS) / sizeof(NOTIFY_IDS[0]);
     size_t index = fdp.ConsumeIntegralInRange<size_t>(0, notifyCount - 1);
-
-    struct ReportInfo report = {};
-    report.error = error;
-    report.notifyId = notifyIds[index];
-    report.type = HRIL_NOTIFICATION;
+    ReportInfo report = {};
+    int32_t slotId = FuzzPrepareReport(fdp, report, NOTIFY_IDS[index]);
     DispatchCallNotification(slotId, report, fdp);
 }
 } // namespace
 } // namespace OHOS
+
+extern "C" int LLVMFuzzerInitialize(int *argc, char ***argv)
+{
+    OHOS::Telephony::InitFuzzRilCallback();
+    return 0;
+}
 
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
