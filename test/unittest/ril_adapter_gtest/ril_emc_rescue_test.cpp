@@ -24,25 +24,25 @@ namespace {
 sptr<OHOS::HDI::Ril::V1_5::IRil> g_rilInterface = nullptr;
 }
 
-void RilEmcRescueTest::SetUpTestCase()
+void RILEmcRescueTest::SetUpTestCase()
 {
-    TELEPHONY_LOGI("----------RilEmcRescueTest gtest start ------------");
+    TELEPHONY_LOGI("----------RILEmcRescueTest gtest start ------------");
     RilTestUtil::GetInstance().Init();
     g_rilInterface = RilTestUtil::GetRilInterface();
 }
 
-void RilEmcRescueTest::TearDownTestCase() {}
+void RILEmcRescueTest::TearDownTestCase() {}
 
-void RilEmcRescueTest::SetUp() {}
+void RILEmcRescueTest::SetUp() {}
 
-void RilEmcRescueTest::TearDown() {}
+void RILEmcRescueTest::TearDown() {}
 
 /**
  * @tc.number   Telephony_DriverSystem_EnableEmcRescue_V1_0100
  * @tc.name     EnableEmcRescue
  * @tc.desc     Function test
  */
-HWTEST_F(RilEmcRescueTest, Telephony_DriverSystem_EnableEmcRescue_V1_0100, Function | MediumTest | Level3)
+HWTEST_F(RILEmcRescueTest, Telephony_DriverSystem_EnableEmcRescue_V1_0100, Function | MediumTest | Level3)
 {
     ASSERT_TRUE(RilTestUtil::IsReady(SLOTID_1));
     int32_t ret = g_rilInterface->EnableEmcRescue(SLOTID_1, RilTestUtil::GetSerialId(), 0);
@@ -56,7 +56,7 @@ HWTEST_F(RilEmcRescueTest, Telephony_DriverSystem_EnableEmcRescue_V1_0100, Funct
  * @tc.name     EnableEmcRescue
  * @tc.desc     Function test
  */
-HWTEST_F(RilEmcRescueTest, Telephony_DriverSystem_EnableEmcRescue_V1_0200, Function | MediumTest | Level3)
+HWTEST_F(RILEmcRescueTest, Telephony_DriverSystem_EnableEmcRescue_V1_0200, Function | MediumTest | Level3)
 {
     ASSERT_TRUE(RilTestUtil::IsReady(SLOTID_2));
     int32_t ret = g_rilInterface->EnableEmcRescue(SLOTID_2, RilTestUtil::GetSerialId(), 0);
@@ -70,7 +70,7 @@ HWTEST_F(RilEmcRescueTest, Telephony_DriverSystem_EnableEmcRescue_V1_0200, Funct
  * @tc.name     EnableEmcRescueNetworkSearch
  * @tc.desc     Function test
  */
-HWTEST_F(RilEmcRescueTest, Telephony_DriverSystem_EnableEmcRescueNetworkSearch_V1_0100, Function | MediumTest | Level3)
+HWTEST_F(RILEmcRescueTest, Telephony_DriverSystem_EnableEmcRescueNetworkSearch_V1_0100, Function | MediumTest | Level3)
 {
     ASSERT_TRUE(RilTestUtil::IsReady(SLOTID_1));
     int32_t ret = g_rilInterface->EnableEmcRescueNetworkSearch(SLOTID_1, RilTestUtil::GetSerialId(), 0);
@@ -84,7 +84,7 @@ HWTEST_F(RilEmcRescueTest, Telephony_DriverSystem_EnableEmcRescueNetworkSearch_V
  * @tc.name     Set radio state
  * @tc.desc     Function test
  */
-HWTEST_F(RilEmcRescueTest, Telephony_DriverSystem_EnableEmcRescueNetworkSearch_V1_0200, Function | MediumTest | Level3)
+HWTEST_F(RILEmcRescueTest, Telephony_DriverSystem_EnableEmcRescueNetworkSearch_V1_0200, Function | MediumTest | Level3)
 {
     ASSERT_TRUE(RilTestUtil::IsReady(SLOTID_2));
     int32_t ret = g_rilInterface->EnableEmcRescueNetworkSearch(SLOTID_2, RilTestUtil::GetSerialId(), 0);
@@ -98,7 +98,7 @@ HWTEST_F(RilEmcRescueTest, Telephony_DriverSystem_EnableEmcRescueNetworkSearch_V
  * @tc.name     StartEmcRescueService
  * @tc.desc     Function test
  */
-HWTEST_F(RilEmcRescueTest, Telephony_DriverSystem_StartEmcRescueService_V1_0100, Function | MediumTest | Level3)
+HWTEST_F(RILEmcRescueTest, Telephony_DriverSystem_StartEmcRescueService_V1_0100, Function | MediumTest | Level3)
 {
     ASSERT_TRUE(RilTestUtil::IsReady(SLOTID_1));
     int32_t ret = g_rilInterface->StartEmcRescueService(SLOTID_1, RilTestUtil::GetSerialId(), 0, 0);
@@ -112,7 +112,7 @@ HWTEST_F(RilEmcRescueTest, Telephony_DriverSystem_StartEmcRescueService_V1_0100,
  * @tc.name     StartEmcRescueService
  * @tc.desc     Function test
  */
-HWTEST_F(RilEmcRescueTest, Telephony_DriverSystem_StartEmcRescueService_V2_0100, Function | MediumTest | Level3)
+HWTEST_F(RILEmcRescueTest, Telephony_DriverSystem_StartEmcRescueService_V2_0100, Function | MediumTest | Level3)
 {
     ASSERT_TRUE(RilTestUtil::IsReady(SLOTID_2));
     int32_t ret = g_rilInterface->StartEmcRescueService(SLOTID_2, RilTestUtil::GetSerialId(), 0, 0);
@@ -126,7 +126,7 @@ HWTEST_F(RilEmcRescueTest, Telephony_DriverSystem_StartEmcRescueService_V2_0100,
  * @tc.name     ConfigEmcRescueRsrpReport
  * @tc.desc     Function test
  */
-HWTEST_F(RilEmcRescueTest, Telephony_DriverSystem_ConfigEmcRescueRsrpReport_V1_0100, Function | MediumTest | Level3)
+HWTEST_F(RILEmcRescueTest, Telephony_DriverSystem_ConfigEmcRescueRsrpReport_V1_0100, Function | MediumTest | Level3)
 {
     ASSERT_TRUE(RilTestUtil::IsReady(SLOTID_1));
     int32_t ret = g_rilInterface->ConfigEmcRescueRsrpReport(SLOTID_1, RilTestUtil::GetSerialId(), 0, 0);
@@ -140,7 +140,7 @@ HWTEST_F(RilEmcRescueTest, Telephony_DriverSystem_ConfigEmcRescueRsrpReport_V1_0
  * @tc.name     ConfigEmcRescueRsrpReport
  * @tc.desc     Function test
  */
-HWTEST_F(RilEmcRescueTest, Telephony_DriverSystem_ConfigEmcRescueRsrpReport_V1_0200, Function | MediumTest | Level3)
+HWTEST_F(RILEmcRescueTest, Telephony_DriverSystem_ConfigEmcRescueRsrpReport_V1_0200, Function | MediumTest | Level3)
 {
     ASSERT_TRUE(RilTestUtil::IsReady(SLOTID_2));
     int32_t ret = g_rilInterface->ConfigEmcRescueRsrpReport(SLOTID_2, RilTestUtil::GetSerialId(), 0, 0);
@@ -154,7 +154,7 @@ HWTEST_F(RilEmcRescueTest, Telephony_DriverSystem_ConfigEmcRescueRsrpReport_V1_0
  * @tc.name     SendEmcRescueMessage
  * @tc.desc     Function test
  */
-HWTEST_F(RilEmcRescueTest, Telephony_DriverSystem_SendEmcRescueMessage_V1_0100, Function | MediumTest | Level3)
+HWTEST_F(RILEmcRescueTest, Telephony_DriverSystem_SendEmcRescueMessage_V1_0100, Function | MediumTest | Level3)
 {
     ASSERT_TRUE(RilTestUtil::IsReady(SLOTID_1));
     int32_t ret = g_rilInterface->SendEmcRescueMessage(SLOTID_1, RilTestUtil::GetSerialId(), 0, "test");
@@ -168,7 +168,7 @@ HWTEST_F(RilEmcRescueTest, Telephony_DriverSystem_SendEmcRescueMessage_V1_0100, 
  * @tc.name     SendEmcRescueMessage
  * @tc.desc     Function test
  */
-HWTEST_F(RilEmcRescueTest, Telephony_DriverSystem_SendEmcRescueMessage_V1_0200, Function | MediumTest | Level3)
+HWTEST_F(RILEmcRescueTest, Telephony_DriverSystem_SendEmcRescueMessage_V1_0200, Function | MediumTest | Level3)
 {
     ASSERT_TRUE(RilTestUtil::IsReady(SLOTID_2));
     int32_t ret = g_rilInterface->SendEmcRescueMessage(SLOTID_2, RilTestUtil::GetSerialId(), 0, "test");

@@ -337,15 +337,15 @@ HWTEST_F(BranchTest, Telephony_HrilManager_EmcRescue_002, Function | MediumTest 
 {
     auto emcRescue = std::make_unique<HRilEmcRescue>(0);
     HRilEmcRescueReq emcRescueFuncs = {
-        .EnableEmcRescue = nullptr;
-        .EnableEmcRescueMberRole = nullptr;
-        .EnableEmcRescueNetworkSearch = nullptr;
-        .CfgEmcRescueRsrpRpt = nullptr;
-        .HangUpEmcRescueCall = nullptr;
-        .AnswerEmcRescueCall = nullptr;
-        .SendEmcRescueSms = nullptr;
-        .GetCurrentEmcRescueCalls = nullptr;
-    }
+        .EnableEmcRescue = nullptr,
+        .EnableEmcRescueMberRole = nullptr,
+        .EnableEmcRescueNetworkSearch = nullptr,
+        .CfgEmcRescueRsrpRpt = nullptr,
+        .HangUpEmcRescueCall = nullptr,
+        .AnswerEmcRescueCall = nullptr,
+        .SendEmcRescueSms = nullptr,
+        .GetCurrentEmcRescueCalls = nullptr,
+    };
     emcRescue->RegisterEmcRescueFuncs(&emcRescueFuncs);
     EXPECT_NE(HDF_SUCCESS, emcRescue->EnableEmcRescue(0, 0));
     EXPECT_NE(HDF_SUCCESS, emcRescue->EnableEmcRescueNetworkSearch(0, 0));
@@ -357,21 +357,21 @@ HWTEST_F(BranchTest, Telephony_HrilManager_EmcRescue_002, Function | MediumTest 
     EXPECT_NE(HDF_SUCCESS, emcRescue->HangUpEmcRescueCall(0, 0));
 
     HRilEmcRescueReq emcRescueFuncs1 = {
-        .EnableEmcRescue = MT_EnableHid2d;
-        .EnableEmcRescueMberRole = MT_EnableHid2dMberRole;
-        .EnableEmcRescueNetworkSearch = MT_EnableHid2dNetworkSearch;
-        .CfgEmcRescueRsrpRpt = MT_CfgHid2dRsrpRpt;
-        .HangUpEmcRescueCall = MT_HangUpHid2dCall;
-        .AnswerEmcRescueCall = MT_AnswerHid2dCall;
-        .SendEmcRescueSms = MT_SendHid2dSms;
-        .GetCurrentEmcRescueCalls = MT_GetCurrentHid2dCalls;
-    }
+        .EnableEmcRescue = MT_EnableHid2d,
+        .EnableEmcRescueMberRole = MT_EnableHid2dMberRole,
+        .EnableEmcRescueNetworkSearch = MT_EnableHid2dNetworkSearch,
+        .CfgEmcRescueRsrpRpt = MT_CfgHid2dRsrpRpt,
+        .HangUpEmcRescueCall = MT_HangUpHid2dCall,
+        .AnswerEmcRescueCall = MT_AnswerHid2dCall,
+        .SendEmcRescueSms = MT_SendHid2dSms,
+        .GetCurrentEmcRescueCalls = MT_GetCurrentHid2dCalls,
+    };
     emcRescue->RegisterEmcRescueFuncs(&emcRescueFuncs1);
     EXPECT_NE(HDF_SUCCESS, emcRescue->EnableEmcRescue(0, 0));
     EXPECT_NE(HDF_SUCCESS, emcRescue->EnableEmcRescueNetworkSearch(0, 1));
     EXPECT_NE(HDF_SUCCESS, emcRescue->StartEmcRescueService(0, 0, 1));
     EXPECT_NE(HDF_SUCCESS, emcRescue->ConfigEmcRescueRsrpReport(0, 1, 1));
-    std::string str = std::string(HRIL_EMC_RESCUE_SMS_STR_MAX_LEN, "a")
+    std::string str = std::string(HRIL_EMC_RESCUE_SMS_STR_MAX_LEN, 'a');
     EXPECT_NE(HDF_SUCCESS, emcRescue->SendEmcRescueMessage(0, 1, str));
     EXPECT_NE(HDF_SUCCESS, emcRescue->SendEmcRescueMessage(0, 1, "test"));
     EXPECT_NE(HDF_SUCCESS, emcRescue->GetCurrentEmcRescueCalls(1));

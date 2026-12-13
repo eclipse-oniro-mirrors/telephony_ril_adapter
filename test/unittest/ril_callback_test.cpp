@@ -569,7 +569,7 @@ int32_t RilCallbackTest::EmcRescueCellularDetectedNotify(const HDI::Ril::V1_1::R
 }
 
 int32_t RilCallbackTest::EmcRescueCallEndNotify(const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo,
-    const HDI::Ril::v1_5::EmcRescueCallEndInfo &emcRescueCallEndInfo)
+    const HDI::Ril::V1_5::EmcRescueCallEndInfo &emcRescueCallEndInfo)
 {
     PrintResponseInfo("EmcRescueCallEndNotify", responseInfo);
     return 0;

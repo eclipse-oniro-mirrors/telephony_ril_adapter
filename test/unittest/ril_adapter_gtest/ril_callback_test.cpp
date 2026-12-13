@@ -590,7 +590,7 @@ int32_t RilCallbackTest::EmcRescueNetListNotify(const HDI::Ril::V1_1::RilRadioRe
     TELEPHONY_LOGI("num:%{public}d", emcRescueNetList.num);
     for (auto netInfo : emcRescueNetList.netInfoList) {
         TELEPHONY_LOGI("commDomainId:%{public}d", netInfo.networkId);
-        TELEPHONY_LOGI("rsrp:%{public}d", netInfo.rscp);
+        TELEPHONY_LOGI("rsrp:%{public}d", netInfo.rsrp);
     }
     return 0;
 }
@@ -640,7 +640,7 @@ int32_t RilCallbackTest::EmcRescueCellularDetectedNotify(const HDI::Ril::V1_1::R
 }
 
 int32_t RilCallbackTest::EmcRescueCallEndNotify(const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo,
-    const HDI::Ril::v1_5::EmcRescueCallEndInfo &emcRescueCallEndInfo)
+    const HDI::Ril::V1_5::EmcRescueCallEndInfo &emcRescueCallEndInfo)
 {
     TELEPHONY_LOGI("EmcRescueCallEndNotify callId:%{public}d", emcRescueCallEndInfo.callId);
     TELEPHONY_LOGI("EmcRescueCallEndNotify cause:%{public}d", emcRescueCallEndInfo.cause);

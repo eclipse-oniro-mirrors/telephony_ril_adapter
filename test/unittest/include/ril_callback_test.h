@@ -237,7 +237,7 @@ public:
         int32_t state) override;
     int32_t EmcRescueCellularDetectedNotify(const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo) override;
     int32_t EmcRescueCallEndNotify(const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo,
-        const HDI::Ril::v1_5::EmcRescueCallEndInfo &emcRescueCallEndInfo) override;
+        const HDI::Ril::V1_5::EmcRescueCallEndInfo &emcRescueCallEndInfo) override;
     int32_t GetSignalStrengthResponse(
         const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo, const HDI::Ril::V1_1::Rssi &rssi) override;
     int32_t GetCsRegStatusResponse(const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo,
