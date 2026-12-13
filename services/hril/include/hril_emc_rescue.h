@@ -29,7 +29,7 @@ public:
     void RegisterEmcRescueFuncs(const HRilEmcRescueReq *emcRescueFuncs);
     int32_t EnableEmcRescue(int32_t serialId, int32_t state);
     int32_t EnableEmcRescueNetworkSearch(int32_t serialId, int32_t state);
-    int32_t StartEmcRescueService(int32_t serialId, int32_t ueId, int32_t state);
+    int32_t StartEmcRescueService(int32_t serialId, int64_t ueId, int32_t state);
     int32_t ConfigEmcRescueRsrpReport(int32_t serialId, int32_t enable, int32_t chgThresh);
     int32_t SendEmcRescueMessage(int32_t serialId, int32_t remoteId, const std::string &message);
     int32_t GetCurrentEmcRescueCalls(int32_t serialId);

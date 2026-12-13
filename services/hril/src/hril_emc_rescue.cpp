@@ -124,7 +124,7 @@ int32_t HRilEmcRescue::EnableEmcRescueNetworkSearch(int32_t serialId, int32_t st
         &HRilEmcRescueReq::EnableEmcRescueNetworkSearch, &enableInfo);
 }
 
-int32_t HRilEmcRescue::StartEmcRescueService(int32_t serialId, int32_t ueId, int32_t state)
+int32_t HRilEmcRescue::StartEmcRescueService(int32_t serialId, int64_t ueId, int32_t state)
 {
     HRilEmcRescueMberRoleEnableInfo enableInfo = {};
     if (state == STOP_EMC_RESCUE) {

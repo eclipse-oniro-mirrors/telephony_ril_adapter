@@ -1137,7 +1137,7 @@ int32_t HRilManager::EnableEmcRescueNetworkSearch(int32_t slotId, int32_t serial
         &HRilEmcRescue::EnableEmcRescueNetworkSearch, serialId, state);
 }
 
-int32_t HRilManager::StartEmcRescueService(int32_t slotId, int32_t serialId, int32_t ueId, int32_t state)
+int32_t HRilManager::StartEmcRescueService(int32_t slotId, int32_t serialId, int64_t ueId, int32_t state)
 {
     return TaskSchedule(MODULE_HRIL_EMC_RESCUE, hrilEmcRescue_[slotId],
         &HRilEmcRescue::StartEmcRescueService, serialId, ueId, state);
