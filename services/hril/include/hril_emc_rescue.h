@@ -78,7 +78,7 @@ private:
     void AddHandlerToMap();
     void AddNotificationToMap();
     void BuildEmcRescueCallList(HDI::Ril::V1_4::CallInfoExtList &callInfoList,
-        const void *response, size_t reesponseLen);
+        const void *response, size_t responseLen);
     bool IsValidEmcRescueCall(HRilEmcRescueCall *emcRescueCallInfo);
 
     const HRilEmcRescueReq *emcRescueFuncs_ = nullptr;

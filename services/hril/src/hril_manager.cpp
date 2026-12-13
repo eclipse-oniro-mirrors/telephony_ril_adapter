@@ -452,7 +452,7 @@ int32_t HRilManager::Reject(int32_t slotId, int32_t serialId)
 int32_t HRilManager::Hangup(int32_t slotId, int32_t serialId, int32_t gsmIndex)
 {
     bool isEmcRescueMode = HRilEmcRescue::IsInEmcRescueMode();
-    TELEPHONY_LOGI("HangUp is emcRescue call:%{public}d", isEmcRescueMode)
+    TELEPHONY_LOGI("HangUp is emcRescue call:%{public}d", isEmcRescueMode);
     if (isEmcRescueMode) {
         return TaskSchedule(MODULE_HRIL_EMC_RESCUE, hrilEmcRescue_[slotId],
             &HRilEmcRescue::HangUpEmcRescueCall, serialId, gsmIndex);
@@ -463,7 +463,7 @@ int32_t HRilManager::Hangup(int32_t slotId, int32_t serialId, int32_t gsmIndex)
 int32_t HRilManager::Answer(int32_t slotId, int32_t serialId)
 {
     bool isEmcRescueMode = HRilEmcRescue::IsInEmcRescueMode();
-    TELEPHONY_LOGI("Answer is emcRescue call:%{public}d", isEmcRescueMode)
+    TELEPHONY_LOGI("Answer is emcRescue call:%{public}d", isEmcRescueMode);
     if (isEmcRescueMode) {
         return TaskSchedule(MODULE_HRIL_EMC_RESCUE, hrilEmcRescue_[slotId],
             &HRilEmcRescue::AnswerEmcRescueCall, serialId);

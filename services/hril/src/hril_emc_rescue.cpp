@@ -34,7 +34,7 @@ HRilEmcRescue::HRilEmcRescue(int32_t slotId) : HRilBase(slotId)
 {
     AddHandlerToMap();
     AddNotificationToMap();
-    isInEmcRescueMode_ = false;
+    isEmcRescueMode_ = false;
     emcRescueCallId_ = 0;
 }
 
@@ -136,7 +136,7 @@ int32_t HRilEmcRescue::StartEmcRescueService(int32_t serialId, int32_t ueId, int
         &HRilEmcRescueReq::EnableEmcRescueMberRole, &enableInfo);
 }
 
-int32_t HRilEmcRescue::ConfigEmcRescueRsrpReport(int32_t slotId, int32_t serialId, int32_t enable, int32_t chgThresh)
+int32_t HRilEmcRescue::ConfigEmcRescueRsrpReport(int32_t serialId, int32_t enable, int32_t chgThresh)
 {
     HRilEmcRescueCfgRsrpRptInfo cfgInfo = {};
     cfgInfo.enable = static_cast<uint32_t>(enable);
@@ -146,8 +146,7 @@ int32_t HRilEmcRescue::ConfigEmcRescueRsrpReport(int32_t slotId, int32_t serialI
         &HRilEmcRescueReq::CfgEmcRescueRsrpRpt, &cfgInfo);
 }
 
-int32_t HRilEmcRescue::SendEmcRescueMessage(
-    int32_t slotId, int32_t serialId, int32_t remoteId, const std::string &message)
+int32_t HRilEmcRescue::SendEmcRescueMessage(int32_t serialId, int32_t remoteId, const std::string &message)
 {
     HRilEmcRescueSmsInfo info = {};
     info.remoteId = static_cast<uint32_t>(remoteId);
@@ -159,7 +158,7 @@ int32_t HRilEmcRescue::SendEmcRescueMessage(
     }
     info.smsStr[message.size()] = '\0';
     return RequestVendor(serialId, HREQ_EMC_RESCUE_SEND_SMS, emcRescueFuncs_,
-        &HRilEmcRescueReq::SendEmcRescueMessage, &info);
+        &HRilEmcRescueReq::SendEmcRescueSms, &info);
 }
 
 int32_t HRilEmcRescue::GetCurrentEmcRescueCalls(int32_t serialId)
@@ -226,17 +225,17 @@ int32_t HRilEmcRescue::GetCurrentEmcRescueCallsResponse(
     if (response != nullptr) {
         BuildEmcRescueCallList(callList, response, responseLen);
     }
-    return Response(responseInfo, &HDI::Ril::V1_4::IRilCallback::CetCallListResponseExt, callList);
+    return Response(responseInfo, &HDI::Ril::V1_4::IRilCallback::GetCallListResponseExt, callList);
 }
 
 void HRilEmcRescue::BuildEmcRescueCallList(
-    HDI::Ril::V1_4::CallInfoExtList &callInfoList, const void *response, size_t reesponseLen)
+    HDI::Ril::V1_4::CallInfoExtList &callInfoList, const void *response, size_t responseLen)
 {
     size_t num = responseLen / sizeof(HRilEmcRescueCall);
     HDI::Ril::V1_4::CallInfoExt callInfoExt;
     for (size_t i = 0; i < num; i++) {
         HRilEmcRescueCall *emcRescueCallInfo = ((HRilEmcRescueCall *)(response) + i);
-        std::string remoteId = std::to_string(emcRescueCallInfo.remoteId);
+        std::string remoteId = std::to_string(emcRescueCallInfo->remoteId);
         const char* tempNumber = remoteId.c_str();
         if (IsValidEmcRescueCall(emcRescueCallInfo)) {
             callInfoExt.index = static_cast<int32_t>(emcRescueCallInfo->callId);
