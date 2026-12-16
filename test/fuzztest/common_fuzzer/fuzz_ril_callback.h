@@ -295,6 +295,28 @@ public:
     int32_t SendSmsAckResponse(const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo) override;
     int32_t CommonErrorResponse(const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo) override;
 
+    // Emc rescue
+    int32_t EnableEmcRescueResponse(const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo) override;
+    int32_t EnableEmcRescueNetworkSearchResponse(const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo) override;
+    int32_t StartEmcRescueServiceResponse(const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo) override;
+    int32_t ConfigEmcRescueRsrpReportResponse(const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo) override;
+    int32_t SendEmcRescueMessageResponse(const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo) override;
+    int32_t EmcRescueNetListNotify(const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo,
+        const HDI::Ril::V1_5::EmcRescueNetList &emcRescueNetList) override;
+    int32_t EmcRescueRsrpNotify(const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo,
+        int32_t rsrp) override;
+    int32_t EmcRescueNetStatusNotify(const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo,
+        const HDI::Ril::V1_5::EmcRescueNetStatus &emcRescueNetStatus) override;
+    int32_t EmcRescueNetGroupNotify(const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo,
+        const HDI::Ril::V1_5::EmcRescueNetGroup &emcRescueNetGroup) override;
+    int32_t NewEmcRescueMessageNotify(const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo,
+        const HDI::Ril::V1_5::EmcRescueMessage &emcRescueMessage) override;
+    int32_t EmcRescueStateNotify(const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo,
+        int32_t state) override;
+    int32_t EmcRescueCellularDetectedNotify(const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo) override;
+    int32_t EmcRescueCallEndNotify(const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo,
+        const HDI::Ril::V1_5::EmcRescueCallEndInfo &emcRescueCallEndInfo) override;
+
 private:
     std::atomic<uint64_t> callbackCount_ { 0 };
 };

@@ -1420,5 +1420,113 @@ int32_t FuzzRilCallback::CommonErrorResponse(const HDI::Ril::V1_1::RilRadioRespo
     callbackCount_.fetch_add(1, std::memory_order_relaxed);
     return 0;
 }
+
+int32_t FuzzRilCallback::EnableEmcRescueResponse(const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo)
+{
+    (void)responseInfo;
+    callbackCount_.fetch_add(1, std::memory_order_relaxed);
+    return 0;
+}
+
+int32_t FuzzRilCallback::EnableEmcRescueNetworkSearchResponse(
+    const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo)
+{
+    (void)responseInfo;
+    callbackCount_.fetch_add(1, std::memory_order_relaxed);
+    return 0;
+}
+
+int32_t FuzzRilCallback::StartEmcRescueServiceResponse(const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo)
+{
+    (void)responseInfo;
+    callbackCount_.fetch_add(1, std::memory_order_relaxed);
+    return 0;
+}
+
+int32_t FuzzRilCallback::ConfigEmcRescueRsrpReportResponse(
+    const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo)
+{
+    (void)responseInfo;
+    callbackCount_.fetch_add(1, std::memory_order_relaxed);
+    return 0;
+}
+
+int32_t FuzzRilCallback::SendEmcRescueMessageResponse(const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo)
+{
+    (void)responseInfo;
+    callbackCount_.fetch_add(1, std::memory_order_relaxed);
+    return 0;
+}
+
+int32_t FuzzRilCallback::EmcRescueNetListNotify(const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo,
+    const HDI::Ril::V1_5::EmcRescueNetList &emcRescueNetList)
+{
+    (void)responseInfo;
+    (void)emcRescueNetList;
+    callbackCount_.fetch_add(1, std::memory_order_relaxed);
+    return 0;
+}
+
+int32_t FuzzRilCallback::EmcRescueRsrpNotify(
+    const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo, int32_t rsrp)
+{
+    (void)responseInfo;
+    (void)rsrp;
+    callbackCount_.fetch_add(1, std::memory_order_relaxed);
+    return 0;
+}
+
+int32_t FuzzRilCallback::EmcRescueNetStatusNotify(const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo,
+    const HDI::Ril::V1_5::EmcRescueNetStatus &emcRescueNetStatus)
+{
+    (void)responseInfo;
+    (void)emcRescueNetStatus;
+    callbackCount_.fetch_add(1, std::memory_order_relaxed);
+    return 0;
+}
+
+int32_t FuzzRilCallback::EmcRescueNetGroupNotify(const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo,
+    const HDI::Ril::V1_5::EmcRescueNetGroup &emcRescueNetGroup)
+{
+    (void)responseInfo;
+    (void)emcRescueNetGroup;
+    callbackCount_.fetch_add(1, std::memory_order_relaxed);
+    return 0;
+}
+
+int32_t FuzzRilCallback::NewEmcRescueMessageNotify(const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo,
+    const HDI::Ril::V1_5::EmcRescueMessage &emcRescueMessage)
+{
+    (void)responseInfo;
+    (void)emcRescueMessage;
+    callbackCount_.fetch_add(1, std::memory_order_relaxed);
+    return 0;
+}
+
+int32_t FuzzRilCallback::EmcRescueStateNotify(
+    const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo, int32_t state)
+{
+    (void)responseInfo;
+    (void)state;
+    callbackCount_.fetch_add(1, std::memory_order_relaxed);
+    return 0;
+}
+
+int32_t FuzzRilCallback::EmcRescueCellularDetectedNotify(
+    const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo)
+{
+    (void)responseInfo;
+    callbackCount_.fetch_add(1, std::memory_order_relaxed);
+    return 0;
+}
+
+int32_t FuzzRilCallback::EmcRescueCallEndNotify(const HDI::Ril::V1_1::RilRadioResponseInfo &responseInfo,
+    const HDI::Ril::V1_5::EmcRescueCallEndInfo &emcRescueCallEndInfo)
+{
+    (void)responseInfo;
+    (void)emcRescueCallEndInfo;
+    callbackCount_.fetch_add(1, std::memory_order_relaxed);
+    return 0;
+}
 } // namespace Telephony
 } // namespace OHOS
