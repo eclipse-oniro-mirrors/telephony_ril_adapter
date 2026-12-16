@@ -30,6 +30,7 @@ constexpr const char *MODULE_HRIL_MODEM = "hrilModem";
 constexpr const char *MODULE_HRIL_SIM = "hrilSim";
 constexpr const char *MODULE_HRIL_NETWORK = "hrilNetwork";
 constexpr const char *MODULE_HRIL_SMS = "hrilSms";
+constexpr const char *MODULE_HRIL_EMC_RESCUE = "hrilEmcRescue";
 const std::string RUNNINGLOCK_NAME = "HRilRunningLock";
 static bool g_isHrilManagerDestory = false;
 static pthread_mutex_t dispatchMutex = PTHREAD_MUTEX_INITIALIZER;
@@ -161,6 +162,13 @@ void HRilManager::RegisterSmsFuncs(int32_t slotId, const HRilSmsReq *smsFuncs)
 {
     if (hrilSms_[slotId] != nullptr) {
         hrilSms_[slotId]->RegisterSmsFuncs(smsFuncs);
+    }
+}
+
+void HRilManager::RegisterEmcRescueFuncs(int32_t slotId, const HRilEmcRescueReq *emcRescueFuncs)
+{
+    if (hrilEmcRescue_[slotId] != nullptr) {
+        hrilEmcRescue_[slotId]->RegisterEmcRescueFuncs(emcRescueFuncs);
     }
 }
 
@@ -367,6 +375,12 @@ void HRilManager::OnSmsReport(int32_t slotId, const ReportInfo *reportInfo, cons
     OnReport(hrilSms_, slotId, reportInfo, response, responseLen);
 }
 
+void HRilManager::OnEmcRescueReport(int32_t slotId, const ReportInfo *reportInfo,
+    const uint8_t *response, size_t responseLen)
+{
+    OnReport(hrilEmcRescue_, slotId, reportInfo, response, responseLen);
+}
+
 HRilManager::HRilManager() : hrilSimSlotCount_(GetSimSlotCount())
 {
     for (int32_t slotId = HRIL_SIM_SLOT_0; slotId < hrilSimSlotCount_; slotId++) {
@@ -376,6 +390,7 @@ HRilManager::HRilManager() : hrilSimSlotCount_(GetSimSlotCount())
         hrilSim_.push_back(std::make_unique<HRilSim>(slotId));
         hrilSms_.push_back(std::make_unique<HRilSms>(slotId));
         hrilData_.push_back(std::make_unique<HRilData>(slotId));
+        hrilEmcRescue_.push_back(std::make_unique<HRilEmcRescue>(slotId));
     }
     timerCallback_ = std::make_unique<HRilTimerCallback>();
 }
@@ -390,6 +405,7 @@ void HRilManager::SetRilCallback(sptr<OHOS::HDI::Ril::V1_5::IRilCallback> callba
         hrilSim_[slotId]->SetRilCallback(callback);
         hrilSms_[slotId]->SetRilCallback(callback);
         hrilData_[slotId]->SetRilCallback(callback);
+        hrilEmcRescue_[slotId]->SetRilCallback(callback);
         if (callback == nullptr) {
             continue;
         }
@@ -415,6 +431,11 @@ int32_t HRilManager::GetEmergencyCallList(int32_t slotId, int32_t serialId)
 
 int32_t HRilManager::GetCallList(int32_t slotId, int32_t serialId)
 {
+    bool isEmcRescueMode = HRilEmcRescue::IsInEmcRescueMode();
+    if (isEmcRescueMode) {
+        return TaskSchedule(MODULE_HRIL_EMC_RESCUE, hrilEmcRescue_[slotId],
+            &HRilEmcRescue::GetCurrentEmcRescueCalls, serialId);
+    }
     return TaskSchedule(MODULE_HRIL_CALL, hrilCall_[slotId], &HRilCall::GetCallList, serialId);
 }
 
@@ -430,11 +451,23 @@ int32_t HRilManager::Reject(int32_t slotId, int32_t serialId)
 
 int32_t HRilManager::Hangup(int32_t slotId, int32_t serialId, int32_t gsmIndex)
 {
+    bool isEmcRescueMode = HRilEmcRescue::IsInEmcRescueMode();
+    TELEPHONY_LOGI("HangUp is emcRescue call:%{public}d", isEmcRescueMode);
+    if (isEmcRescueMode) {
+        return TaskSchedule(MODULE_HRIL_EMC_RESCUE, hrilEmcRescue_[slotId],
+            &HRilEmcRescue::HangUpEmcRescueCall, serialId, gsmIndex);
+    }
     return TaskSchedule(MODULE_HRIL_CALL, hrilCall_[slotId], &HRilCall::Hangup, serialId, gsmIndex);
 }
 
 int32_t HRilManager::Answer(int32_t slotId, int32_t serialId)
 {
+    bool isEmcRescueMode = HRilEmcRescue::IsInEmcRescueMode();
+    TELEPHONY_LOGI("Answer is emcRescue call:%{public}d", isEmcRescueMode);
+    if (isEmcRescueMode) {
+        return TaskSchedule(MODULE_HRIL_EMC_RESCUE, hrilEmcRescue_[slotId],
+            &HRilEmcRescue::AnswerEmcRescueCall, serialId);
+    }
     return TaskSchedule(MODULE_HRIL_CALL, hrilCall_[slotId], &HRilCall::Answer, serialId);
 }
 
@@ -1091,6 +1124,38 @@ int32_t HRilManager::SendRilAck()
     return HRIL_ERR_SUCCESS;
 }
 
+// EmcRescue
+int32_t HRilManager::EnableEmcRescue(int32_t slotId, int32_t serialId, int32_t state)
+{
+    return TaskSchedule(MODULE_HRIL_EMC_RESCUE, hrilEmcRescue_[slotId],
+        &HRilEmcRescue::EnableEmcRescue, serialId, state);
+}
+
+int32_t HRilManager::EnableEmcRescueNetworkSearch(int32_t slotId, int32_t serialId, int32_t state)
+{
+    return TaskSchedule(MODULE_HRIL_EMC_RESCUE, hrilEmcRescue_[slotId],
+        &HRilEmcRescue::EnableEmcRescueNetworkSearch, serialId, state);
+}
+
+int32_t HRilManager::StartEmcRescueService(int32_t slotId, int32_t serialId, int64_t ueId, int32_t state)
+{
+    return TaskSchedule(MODULE_HRIL_EMC_RESCUE, hrilEmcRescue_[slotId],
+        &HRilEmcRescue::StartEmcRescueService, serialId, ueId, state);
+}
+
+int32_t HRilManager::ConfigEmcRescueRsrpReport(int32_t slotId, int32_t serialId, int32_t enable, int32_t chgThresh)
+{
+    return TaskSchedule(MODULE_HRIL_EMC_RESCUE, hrilEmcRescue_[slotId],
+        &HRilEmcRescue::ConfigEmcRescueRsrpReport, serialId, enable, chgThresh);
+}
+
+int32_t HRilManager::SendEmcRescueMessage(
+    int32_t slotId, int32_t serialId, int32_t remoteId, const std::string &message)
+{
+    return TaskSchedule(MODULE_HRIL_EMC_RESCUE, hrilEmcRescue_[slotId],
+        &HRilEmcRescue::SendEmcRescueMessage, serialId, remoteId, message);
+}
+
 HRilManager::~HRilManager()
 {
     SetHrilManagerDestroy();
@@ -1211,6 +1276,9 @@ void HRilRegOps(const HRilOps *hrilOps)
         if (callBacks.simOps != nullptr) {
             HRilManager::GetInstance().RegisterSimFuncs(slotId, callBacks.simOps);
         }
+        if (callBacks.emcRescueOps != nullptr) {
+            HRilManager::GetInstance().RegisterEmcRescueFuncs(slotId, callBacks.emcRescueOps);
+        }
     }
 }
 
@@ -1266,6 +1334,15 @@ void OnSmsReport(int32_t slotId, struct ReportInfo reportInfo, const uint8_t *re
         return;
     }
     HRilManager::GetInstance().OnSmsReport(slotId, &reportInfo, response, responseLen);
+}
+
+void OnEmcRescueReport(int32_t slotId, struct ReportInfo reportInfo, const uint8_t *response, size_t responseLen)
+{
+    if (!IsHrilManagerValid()) {
+        TELEPHONY_LOGE("HrilManager is nullptr, id:%{public}d", slotId);
+        return;
+    }
+    HRilManager::GetInstance().OnEmcRescueReport(slotId, &reportInfo, response, responseLen);
 }
 
 void OnTimerCallback(HRilCallbackFun func, uint8_t *param, const struct timeval *tv)

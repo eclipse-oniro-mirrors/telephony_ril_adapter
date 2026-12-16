@@ -68,6 +68,7 @@ ohos_fuzztest("HRilSmsFuzzTest") {
     "$SUBSYSTEM_DIR/ril_adapter/services/hril/src/hril_sim.cpp",
     "$SUBSYSTEM_DIR/ril_adapter/services/hril/src/hril_sms.cpp",
     "$SUBSYSTEM_DIR/ril_adapter/services/hril/src/hril_timer_callback.cpp",
+    "$SUBSYSTEM_DIR/ril_adapter/services/hril/src/hril_emc_rescue.cpp",
     "$SUBSYSTEM_DIR/ril_adapter/test/fuzztest/common_fuzzer/fuzz_ril_callback.cpp",
     "hrilsms_fuzzer.cpp",
   ]

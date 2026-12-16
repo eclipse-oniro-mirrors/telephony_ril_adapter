@@ -456,6 +456,32 @@ typedef enum {
     /** Gets the radio access technology of the CS domain. */
     HREQ_MODEM_GET_VOICE_RADIO,
 
+    HREQ_EMC_RESCUE_BASE = 600,
+
+    /** Enable or disable the emergency rescue mode */
+    HREQ_EMC_RESCUE_ENABLE_EMC_RESCUE,
+
+    /** Enable: switch to emergency rescue mode, Disable: switch to cellular mode */
+    HREQ_EMC_RESCUE_MBER_ROLE_ENABLE,
+
+    /** Enable and disable emergency rescue network search */
+    HREQ_EMC_RESCUE_NETWORK_SEARCH_ENABLE,
+
+    /** Member UE signal quality reporting configuration */
+    HREQ_EMC_RESCUE_CFG_RSRP_RPT,
+
+    /** Emergency rescue call hang up */
+    HREQ_EMC_RESCUE_HANGUP,
+
+    /** Emergency rescue voice conversation information query */
+    HREQ_EMC_RESCUE_GET_CURRENT_CALLS,
+
+    /** Emergency rescue call answer */
+    HREQ_EMC_RESCUE_ANSWER,
+
+    /** Emergency rescue short message sending */
+    HREQ_EMC_RESCUE_SEND_SMS,
+
     HREQ_MODEM_EXIT = 1000
 } HRilRequest;
 #endif // OHOS_RIL_REQUEST_H

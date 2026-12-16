@@ -26,6 +26,7 @@
 #include "hril_network.h"
 #include "hril_sim.h"
 #include "hril_sms.h"
+#include "hril_emc_rescue.h"
 #include "hril_timer_callback.h"
 #ifdef ABILITY_POWER_SUPPORT
 #include "v1_2/ipower_interface.h"
@@ -60,6 +61,7 @@ public:
     void RegisterNetworkFuncs(int32_t slotId, const HRilNetworkReq *networkFuncs);
     void RegisterSimFuncs(int32_t slotId, const HRilSimReq *simFuncs);
     void RegisterSmsFuncs(int32_t slotId, const HRilSmsReq *smsFuncs);
+    void RegisterEmcRescueFuncs(int32_t slotId, const HRilEmcRescueReq *emcRescueFuncs);
     void ApplyRunningLock(void);
     void ReleaseRunningLock(void);
 
@@ -69,6 +71,7 @@ public:
     void OnNetworkReport(int32_t slotId, const ReportInfo *reportInfo, const uint8_t *response, size_t responseLen);
     void OnSimReport(int32_t slotId, const ReportInfo *reportInfo, const uint8_t *response, size_t responseLen);
     void OnSmsReport(int32_t slotId, const ReportInfo *reportInfo, const uint8_t *response, size_t responseLen);
+    void OnEmcRescueReport(int32_t slotId, const ReportInfo *reportInfo, const uint8_t *response, size_t responseLen);
     void SetRilCallback(const sptr<OHOS::HDI::Ril::V1_5::IRilCallback> callback);
 
     // Call
@@ -239,6 +242,13 @@ public:
 
     int32_t SendRilAck();
 
+    // EmcRescue
+    int32_t EnableEmcRescue(int32_t slotId, int32_t serialId, int32_t state);
+    int32_t EnableEmcRescueNetworkSearch(int32_t slotId, int32_t serialId, int32_t state);
+    int32_t StartEmcRescueService(int32_t slotId, int32_t serialId, int64_t ueId, int32_t state);
+    int32_t ConfigEmcRescueRsrpReport(int32_t slotId, int32_t serialId, int32_t enable, int32_t chgThresh);
+    int32_t SendEmcRescueMessage(int32_t slotId, int32_t serialId, int32_t remoteId, const std::string &message);
+
 public:
 #ifdef ABILITY_POWER_SUPPORT
     sptr<OHOS::HDI::Power::V1_2::IPowerInterface> powerInterface_ { nullptr };
@@ -274,6 +284,7 @@ private:
     std::vector<std::unique_ptr<HRilSim>> hrilSim_;
     std::vector<std::unique_ptr<HRilSms>> hrilSms_;
     std::vector<std::unique_ptr<HRilData>> hrilData_;
+    std::vector<std::unique_ptr<HRilEmcRescue>> hrilEmcRescue_;
     std::unordered_map<int32_t, std::vector<ReqDataInfo *>> requestList_;
     static std::unordered_map<int32_t, int32_t> notificationMap_;
     std::mutex requestListLock_;
@@ -291,6 +302,7 @@ void OnModemReport(int32_t slotId, struct ReportInfo reportInfo, const uint8_t *
 void OnNetworkReport(int32_t slotId, struct ReportInfo reportInfo, const uint8_t *response, size_t responseLen);
 void OnSimReport(int32_t slotId, struct ReportInfo reportInfo, const uint8_t *response, size_t responseLen);
 void OnSmsReport(int32_t slotId, struct ReportInfo reportInfo, const uint8_t *response, size_t responseLen);
+void OnEmcRescueReport(int32_t slotId, struct ReportInfo reportInfo, const uint8_t *response, size_t responseLen);
 void OnTimerCallback(HRilCallbackFun func, uint8_t *param, const struct timeval *tv);
 
 #ifdef __cplusplus

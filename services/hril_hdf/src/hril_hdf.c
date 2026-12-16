@@ -42,6 +42,7 @@ static struct HRilReport g_reportOps = {
     OnNetworkReport,
     OnSimReport,
     OnSmsReport,
+    OnEmcRescueReport,
     OnTimerCallback
 };
 

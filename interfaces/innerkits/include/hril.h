@@ -24,6 +24,7 @@
 #include "hril_vendor_network_defs.h"
 #include "hril_vendor_sim_defs.h"
 #include "hril_vendor_sms_defs.h"
+#include "hril_vendor_emc_rescue_defs.h"
 
 #define MAX_CMD_LENGTH 500
 
@@ -52,6 +53,7 @@ struct HRilReport {
     void (*OnNetworkReport)(int32_t slotId, struct ReportInfo reportInfo, const uint8_t *data, size_t dataLen);
     void (*OnSimReport)(int32_t slotId, struct ReportInfo reportInfo, const uint8_t *data, size_t dataLen);
     void (*OnSmsReport)(int32_t slotId, struct ReportInfo reportInfo, const uint8_t *data, size_t dataLen);
+    void (*OnEmcRescueReport)(int32_t slotId, struct ReportInfo reportInfo, const uint8_t *data, size_t dataLen);
     void (*OnTimerCallback)(HRilCallbackFun func, uint8_t *param, const struct timeval *tv);
 };
 
@@ -63,6 +65,7 @@ typedef struct {
     const HRilDataReq *dataOps;
     const HRilNetworkReq *networkOps;
     const HRilModemReq *modemOps;
+    const HRilEmcRescueReq *emcRescueOps;
 } HRilOps;
 
 const HRilOps *RilInitOps(const struct HRilReport *reportOps);

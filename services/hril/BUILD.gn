@@ -32,6 +32,7 @@ ohos_shared_library("hril") {
     "$RIL_HRIL/hril_network.cpp",
     "$RIL_HRIL/hril_sim.cpp",
     "$RIL_HRIL/hril_sms.cpp",
+    "$RIL_HRIL/hril_emc_rescue.cpp",
     "$RIL_HRIL/hril_timer_callback.cpp",
   ]
 
