@@ -599,6 +599,10 @@ void ReqGetOperatorInfo(const ReqDataInfo *requestInfo)
     }
     Line *pLine = responseInfo->head;
     for (int32_t i = 0; pLine != NULL; i++, pLine = pLine->next) {
+        if (i >= NUM_COUNT) {
+            TELEPHONY_LOGE("+COPS lines >=%{public}d", NUM_COUNT);
+            break;
+        }
         int32_t skip = 0;
         result = pLine->data;
         SkipATPrefix(&result);
