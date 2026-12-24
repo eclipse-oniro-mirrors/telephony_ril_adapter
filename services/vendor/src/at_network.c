@@ -584,7 +584,6 @@ void ReqGetOperatorInfo(const ReqDataInfo *requestInfo)
     ResponseInfo *responseInfo = NULL;
     char *result = NULL;
     char *response[NUM_COUNT] = { "", "", "" };
-
     int32_t ret = SendCommandLock(
         "AT+COPS=3,0;+COPS?;+COPS=3,1;+COPS?;+COPS=3,2;+COPS?", "+COPS:", DEFAULT_TIMEOUT, &responseInfo);
     if (responseInfo == NULL) {
@@ -600,7 +599,6 @@ void ReqGetOperatorInfo(const ReqDataInfo *requestInfo)
     Line *pLine = responseInfo->head;
     for (int32_t i = 0; pLine != NULL; i++, pLine = pLine->next) {
         if (i >= NUM_COUNT) {
-            TELEPHONY_LOGE("+COPS lines >=%{public}d", NUM_COUNT);
             break;
         }
         int32_t skip = 0;
