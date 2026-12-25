@@ -1372,12 +1372,12 @@ int32_t HRilNetwork::BuildCurrentCellList(HDI::Ril::V1_1::CellListCurrentInfo &c
     const void *response, size_t responseLen)
 {
     const CurrentCellInfoList *temp = reinterpret_cast<const CurrentCellInfoList *>(response);
-    cellInfoList.itemNum = temp->itemNum;
-    TELEPHONY_LOGI("BuildCurrentCellList cellInfoList.itemNum = %{public}d", cellInfoList.itemNum);
     if (temp->itemNum > ITEMNUM_MAX || temp->currentCellInfo == nullptr) {
         TELEPHONY_LOGI("Invalid current cell info list");
         return HRIL_ERR_GENERIC_FAILURE;
     }
+    cellInfoList.itemNum = temp->itemNum;
+    TELEPHONY_LOGI("BuildCurrentCellList cellInfoList.itemNum = %{public}d", cellInfoList.itemNum);
     for (int32_t i = 0; i < temp->itemNum; i++) {
         HDI::Ril::V1_1::CurrentCellInfo cellInfo;
         CurrentCellInfoVendor *cell = temp->currentCellInfo + i;
@@ -1391,12 +1391,12 @@ int32_t HRilNetwork::BuildCurrentCellList(
     HDI::Ril::V1_1::CellListCurrentInfo_1_1 &cellInfoList, const void *response, size_t responseLen)
 {
     const CurrentCellInfoList *temp = reinterpret_cast<const CurrentCellInfoList *>(response);
-    cellInfoList.itemNum = temp->itemNum;
-    TELEPHONY_LOGI("cellInfoList.itemNum = %{public}d", cellInfoList.itemNum);
     if (temp->itemNum > ITEMNUM_MAX || temp->currentCellInfo == nullptr) {
         TELEPHONY_LOGI("Invalid current cell info list");
         return HRIL_ERR_GENERIC_FAILURE;
     }
+    cellInfoList.itemNum = temp->itemNum;
+    TELEPHONY_LOGI("cellInfoList.itemNum = %{public}d", cellInfoList.itemNum);
     for (int32_t i = 0; i < temp->itemNum; i++) {
         HDI::Ril::V1_1::CurrentCellInfo_1_1 cellInfo;
         CurrentCellInfoVendor *cell = temp->currentCellInfo + i;
@@ -1410,12 +1410,12 @@ int32_t HRilNetwork::BuildCurrentCellList(
     HDI::Ril::V1_2::CellListCurrentInfo_1_2 &cellInfoList, const void *response, size_t responseLen)
 {
     const CurrentCellInfoList *temp = reinterpret_cast<const CurrentCellInfoList *>(response);
-    cellInfoList.itemNum = temp->itemNum;
-    TELEPHONY_LOGD("cellInfoList.itemNum = %{public}d", cellInfoList.itemNum);
     if (temp->itemNum > ITEMNUM_MAX || temp->currentCellInfo == nullptr) {
         TELEPHONY_LOGI("Invalid current cell info list");
         return HRIL_ERR_GENERIC_FAILURE;
     }
+    cellInfoList.itemNum = temp->itemNum;
+    TELEPHONY_LOGD("cellInfoList.itemNum = %{public}d", cellInfoList.itemNum);
     for (int32_t i = 0; i < temp->itemNum; i++) {
         HDI::Ril::V1_2::CurrentCellInfo_1_2 cellInfo;
         CurrentCellInfoVendor *cell = temp->currentCellInfo + i;
