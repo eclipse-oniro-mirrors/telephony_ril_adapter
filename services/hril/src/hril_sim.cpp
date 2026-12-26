@@ -20,6 +20,7 @@
 namespace OHOS {
 namespace Telephony {
 constexpr size_t IMSI_MAX_LEN = 15;
+static constexpr int32_t ESIM_ERR_MODEMID_NOT_MATCH = 51;
 
 HRilSim::HRilSim(int32_t slotId) : HRilBase(slotId)
 {
@@ -609,7 +610,9 @@ int32_t HRilSim::SimOpenLogicalChannelResponse(
     HDI::Ril::V1_1::OpenLogicalChannelResponse pOpenLogicalChannelResponse = {};
     if (response == nullptr || responseLen != sizeof(HRilOpenLogicalChannelResponse)) {
         TELEPHONY_LOGE("Invalid response, respose invalid channelId");
-        responseInfo.error = HDI::Ril::V1_1::RilErrType::NONE;
+        if (responseInfo.error != ESIM_ERR_MODEMID_NOT_MATCH) {
+            responseInfo.error = HDI::Ril::V1_1::RilErrType::NONE;
+        }
         pOpenLogicalChannelResponse.sw1 = -1; // invalid sw1 -1
         pOpenLogicalChannelResponse.sw2 = -1; // invalid sw2 -1
         pOpenLogicalChannelResponse.channelId = -1; // invalid channel Id -1
