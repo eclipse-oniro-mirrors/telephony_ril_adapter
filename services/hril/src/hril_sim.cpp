@@ -610,7 +610,7 @@ int32_t HRilSim::SimOpenLogicalChannelResponse(
     HDI::Ril::V1_1::OpenLogicalChannelResponse pOpenLogicalChannelResponse = {};
     if (response == nullptr || responseLen != sizeof(HRilOpenLogicalChannelResponse)) {
         TELEPHONY_LOGE("Invalid response, respose invalid channelId");
-            if (responseInfo.error != ESIM_ERR_MODEMID_NOT_MATCH) {
+        if (responseInfo.error != ESIM_ERR_MODEMID_NOT_MATCH) {
             responseInfo.error = HDI::Ril::V1_1::RilErrType::NONE;
         }
         pOpenLogicalChannelResponse.sw1 = -1; // invalid sw1 -1
