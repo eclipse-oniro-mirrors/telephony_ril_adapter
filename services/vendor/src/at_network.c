@@ -574,35 +574,17 @@ void ReqGetPsRegStatus(const ReqDataInfo *requestInfo)
     FreeResponseInfo(responseInfo);
 }
 
-void ReqGetOperatorInfo(const ReqDataInfo *requestInfo)
+static void ParseCopsResponseLines(Line *pLine, char **response, int32_t responseCount)
 {
-    if (requestInfo == NULL) {
-        return;
-    }
-    int32_t err = HRIL_ERR_SUCCESS;
-    struct ReportInfo reportInfo;
-    ResponseInfo *responseInfo = NULL;
     char *result = NULL;
-    char *response[NUM_COUNT] = { "", "", "" };
-
-    int32_t ret = SendCommandLock(
-        "AT+COPS=3,0;+COPS?;+COPS=3,1;+COPS?;+COPS=3,2;+COPS?", "+COPS:", DEFAULT_TIMEOUT, &responseInfo);
-    if (responseInfo == NULL) {
-        TELEPHONY_LOGE("responseInfo is nullptr!");
-        reportInfo = CreateReportInfo(requestInfo, HRIL_ERR_NULL_POINT, HRIL_RESPONSE, 0);
-        OnNetworkReport(requestInfo->slotId, reportInfo, NULL, 0);
-        return;
-    }
-    if (ret != 0 || !responseInfo->success) {
-        err = GetResponseErrorCode(responseInfo);
-        TELEPHONY_LOGE("send AT CMD failed!");
-    }
-    Line *pLine = responseInfo->head;
     for (int32_t i = 0; pLine != NULL; i++, pLine = pLine->next) {
+        if (i >= responseCount) {
+            break;
+        }
         int32_t skip = 0;
         result = pLine->data;
         SkipATPrefix(&result);
-        ret = NextInt(&result, &skip);
+        int32_t ret = NextInt(&result, &skip);
         if (ret == -1) {
             TELEPHONY_LOGE("read failed");
             break;
@@ -620,6 +602,30 @@ void ReqGetOperatorInfo(const ReqDataInfo *requestInfo)
             break;
         }
     }
+}
+
+void ReqGetOperatorInfo(const ReqDataInfo *requestInfo)
+{
+    if (requestInfo == NULL) {
+        return;
+    }
+    int32_t err = HRIL_ERR_SUCCESS;
+    struct ReportInfo reportInfo;
+    ResponseInfo *responseInfo = NULL;
+    char *response[NUM_COUNT] = { "", "", "" };
+    int32_t ret = SendCommandLock(
+        "AT+COPS=3,0;+COPS?;+COPS=3,1;+COPS?;+COPS=3,2;+COPS?", "+COPS:", DEFAULT_TIMEOUT, &responseInfo);
+    if (responseInfo == NULL) {
+        TELEPHONY_LOGE("responseInfo is nullptr!");
+        reportInfo = CreateReportInfo(requestInfo, HRIL_ERR_NULL_POINT, HRIL_RESPONSE, 0);
+        OnNetworkReport(requestInfo->slotId, reportInfo, NULL, 0);
+        return;
+    }
+    if (ret != 0 || !responseInfo->success) {
+        err = GetResponseErrorCode(responseInfo);
+        TELEPHONY_LOGE("send AT CMD failed!");
+    }
+    ParseCopsResponseLines(responseInfo->head, response, NUM_COUNT);
     reportInfo = CreateReportInfo(requestInfo, err, HRIL_RESPONSE, 0);
     OnNetworkReport(requestInfo->slotId, reportInfo, (const uint8_t *)response, NUM_COUNT);
     FreeResponseInfo(responseInfo);

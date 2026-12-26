@@ -1372,6 +1372,10 @@ int32_t HRilNetwork::BuildCurrentCellList(HDI::Ril::V1_1::CellListCurrentInfo &c
     const void *response, size_t responseLen)
 {
     const CurrentCellInfoList *temp = reinterpret_cast<const CurrentCellInfoList *>(response);
+    if (temp->itemNum > ITEMNUM_MAX || temp->currentCellInfo == nullptr) {
+        TELEPHONY_LOGI("Invalid current cell info list");
+        return HRIL_ERR_GENERIC_FAILURE;
+    }
     cellInfoList.itemNum = temp->itemNum;
     TELEPHONY_LOGI("BuildCurrentCellList cellInfoList.itemNum = %{public}d", cellInfoList.itemNum);
     for (int32_t i = 0; i < temp->itemNum; i++) {
@@ -1387,6 +1391,10 @@ int32_t HRilNetwork::BuildCurrentCellList(
     HDI::Ril::V1_1::CellListCurrentInfo_1_1 &cellInfoList, const void *response, size_t responseLen)
 {
     const CurrentCellInfoList *temp = reinterpret_cast<const CurrentCellInfoList *>(response);
+    if (temp->itemNum > ITEMNUM_MAX || temp->currentCellInfo == nullptr) {
+        TELEPHONY_LOGI("Invalid current cell info list");
+        return HRIL_ERR_GENERIC_FAILURE;
+    }
     cellInfoList.itemNum = temp->itemNum;
     TELEPHONY_LOGI("cellInfoList.itemNum = %{public}d", cellInfoList.itemNum);
     for (int32_t i = 0; i < temp->itemNum; i++) {
@@ -1402,6 +1410,10 @@ int32_t HRilNetwork::BuildCurrentCellList(
     HDI::Ril::V1_2::CellListCurrentInfo_1_2 &cellInfoList, const void *response, size_t responseLen)
 {
     const CurrentCellInfoList *temp = reinterpret_cast<const CurrentCellInfoList *>(response);
+    if (temp->itemNum > ITEMNUM_MAX || temp->currentCellInfo == nullptr) {
+        TELEPHONY_LOGI("Invalid current cell info list");
+        return HRIL_ERR_GENERIC_FAILURE;
+    }
     cellInfoList.itemNum = temp->itemNum;
     TELEPHONY_LOGD("cellInfoList.itemNum = %{public}d", cellInfoList.itemNum);
     for (int32_t i = 0; i < temp->itemNum; i++) {
@@ -1417,10 +1429,13 @@ int32_t HRilNetwork::BuildNrCellSsbIdsInfo(HDI::Ril::V1_2::NrCellSsbIds &nrCellS
     const void *response, size_t responseLen)
 {
     const NrCellSsbIdsVendor *temp = reinterpret_cast<const NrCellSsbIdsVendor *>(response);
-    if (temp->nbCellCount > MAX_NBCELL_COUNT) {
-        TELEPHONY_LOGE("NbCellCount > max size 4");
+    if (temp->nbCellCount < 0 || temp->nbCellCount > MAX_NBCELL_COUNT ||
+        temp->sCellSsbList == nullptr ||
+        (temp->nbCellCount > 0 && temp->nbCellSsbList == nullptr)) {
+        TELEPHONY_LOGE("Invalid nr ssb ids info, nbCellCount=%{public}d", temp->nbCellCount);
         return HRIL_ERR_GENERIC_FAILURE;
     }
+
     nrCellSsbIds.arfcn = temp->arfcn;
     nrCellSsbIds.cid = temp->cid;
     nrCellSsbIds.pic = temp->pic;
@@ -1436,6 +1451,9 @@ int32_t HRilNetwork::BuildNrCellSsbIdsInfo(HDI::Ril::V1_2::NrCellSsbIds &nrCellS
         nrCellSsbIds.sCellSsbList.push_back(ssbIdInfo);
     }
     for (int32_t i = 0; i < temp->nbCellCount; i++) {
+        if (temp->nbCellSsbList[i].ssbIdList == nullptr) {
+            continue;
+        }
         HDI::Ril::V1_2::NeighboringCellSsbInfo neighboringCellSsbInfo;
         neighboringCellSsbInfo.pci = temp->nbCellSsbList[i].pci;
         neighboringCellSsbInfo.arfcn = temp->nbCellSsbList[i].arfcn;

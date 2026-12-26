@@ -90,17 +90,18 @@ static UsbDeviceInfo *GetPresetInformation(const char *vId, const char *pId)
 #endif
 
 #ifdef UDEV_SUPPORT
-static bool udevInit(struct udev *udev, struct udev_enumerate *enumerate)
+static bool udevInit(struct udev **udev, struct udev_enumerate **enumerate) 
 {
-    udev = udev_new();
-    if (udev == NULL) {
+    *udev = udev_new();
+    if (*udev == NULL) {
         TELEPHONY_LOGE("Can't create udev");
         return false;
     }
-    enumerate = udev_enumerate_new(udev);
-    if (enumerate == NULL) {
+    *enumerate = udev_enumerate_new(*udev);
+    if (*enumerate == NULL) {
         TELEPHONY_LOGE("Can't create enumerate");
-        udev_unref(udev);
+        udev_unref(*udev);
+        *udev = NULL;
         return false;
     }
     return true;
@@ -117,7 +118,7 @@ static UsbDeviceInfo *GetUsbDeviceInfo(void)
     struct udev_list_entry *devListEntry = NULL;
     struct udev_device *dev = NULL;
 
-    if (udevInit(udev, enumerate) == false) {
+    if (udevInit(&udev, &enumerate) == false) {
         return uDevInfo;
     }
 
